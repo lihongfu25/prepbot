@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: jd-interview-backend
+
+  # ---- Supabase Postgres ----
+  # Lấy connection string ở: Supabase project > Settings > Database > Connection string (URI)
+  # Ví dụ: jdbc:postgresql://db.xxxx.supabase.co:5432/postgres
+  datasource:
+    url: ${SUPABASE_DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${SUPABASE_DB_USER:postgres}
+    password: ${SUPABASE_DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update          # tự tạo bảng khi chạy lần đầu (dev). Production nên dùng migration.
+    properties:
+      hibernate:
+        format_sql: false
+    open-in-view: false
+
+# ---- App config (đọc từ biến môi trường) ----
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200,http://localhost:5173}
+
+  gemini:
+    api-key: ${GEMINI_API_KEY:}                     # BẮT BUỘC
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+
+  tts:
+    provider: ${TTS_PROVIDER:fishaudio}             # fishaudio | none (frontend tự fallback browser TTS)
+    fishaudio:
+      api-key: ${FISH_AUDIO_API_KEY:}
+      base-url: https://api.fish.audio
+      model-id: ${FISH_AUDIO_MODEL_ID:}             # voice/model id; để trống = giọng mặc định
+      format: mp3
+
+logging:
+  level:
+    com.jdinterview: INFO
