@@ -1,60 +1,82 @@
 import { Injectable, signal } from '@angular/core';
 
 /**
- * STT: Web Speech API (browser-native).
+ * STT: ghi âm bằng MediaRecorder rồi gửi audio về backend (Gemini) để chuyển thành text.
  * TTS: ưu tiên audio mp3 từ backend (Fish Audio); fallback SpeechSynthesis của trình duyệt.
  */
 @Injectable({ providedIn: 'root' })
 export class SpeechService {
-  readonly sttSupported = typeof (window as any).SpeechRecognition !== 'undefined'
-    || typeof (window as any).webkitSpeechRecognition !== 'undefined';
+  readonly recordingSupported =
+    typeof navigator !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia &&
+    typeof (window as any).MediaRecorder !== 'undefined';
 
-  readonly listening = signal(false);
-  readonly partial = signal('');
+  readonly recording = signal(false);
 
-  private recog: SpeechRecognition | null = null;
-  private finalText = '';
+  private mediaRecorder: MediaRecorder | null = null;
+  private stream: MediaStream | null = null;
+  private chunks: Blob[] = [];
+  private mime = 'audio/webm';
   private audio: HTMLAudioElement | null = null;
 
-  /* ---------------- STT ---------------- */
-  startListening(lang = 'vi-VN'): void {
-    if (!this.sttSupported) return;
-    const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    this.recog = new Ctor();
-    this.recog!.lang = lang;
-    this.recog!.continuous = true;
-    this.recog!.interimResults = true;
-    this.finalText = '';
-    this.partial.set('');
+  /* ---------------- STT (record) ---------------- */
 
-    this.recog!.onresult = (e: any) => {
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) this.finalText += r[0].transcript + ' ';
-        else interim += r[0].transcript;
-      }
-      this.partial.set((this.finalText + interim).trim());
-    };
-    this.recog!.onend = () => {
-      if (this.listening()) { try { this.recog!.start(); } catch { /* ignore */ } }
-    };
-    this.recog!.onerror = (e: any) => {
-      if (e.error !== 'no-speech') console.warn('STT error', e.error);
-    };
-
-    this.listening.set(true);
-    try { this.recog!.start(); } catch { /* ignore */ }
+  /** Chọn định dạng ghi âm mà trình duyệt hỗ trợ (và Gemini đọc được). */
+  private pickMime(): string {
+    const candidates = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/ogg;codecs=opus',
+      'audio/mp4',
+    ];
+    const MR: any = (window as any).MediaRecorder;
+    for (const c of candidates) {
+      if (MR?.isTypeSupported?.(c)) return c;
+    }
+    return '';
   }
 
-  stopListening(): string {
-    this.listening.set(false);
-    try { this.recog?.stop(); } catch { /* ignore */ }
-    return this.finalText.trim();
+  async startRecording(): Promise<void> {
+    if (!this.recordingSupported) throw new Error('Trình duyệt không hỗ trợ ghi âm.');
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = this.pickMime();
+    this.mediaRecorder = type ? new MediaRecorder(this.stream, { mimeType: type }) : new MediaRecorder(this.stream);
+    this.mime = this.mediaRecorder.mimeType || type || 'audio/webm';
+    this.chunks = [];
+    this.mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) this.chunks.push(e.data); };
+    this.mediaRecorder.start();
+    this.recording.set(true);
+  }
+
+  /** Dừng ghi âm và trả về audio blob + mime. */
+  stopRecording(): Promise<{ blob: Blob; mime: string } | null> {
+    return new Promise((resolve) => {
+      const mr = this.mediaRecorder;
+      if (!mr || mr.state === 'inactive') { this.cleanupStream(); this.recording.set(false); return resolve(null); }
+      mr.onstop = () => {
+        const blob = new Blob(this.chunks, { type: this.mime });
+        this.cleanupStream();
+        this.recording.set(false);
+        resolve(blob.size > 0 ? { blob, mime: this.mime } : null);
+      };
+      try { mr.stop(); } catch { this.cleanupStream(); this.recording.set(false); resolve(null); }
+    });
+  }
+
+  /** Hủy ghi âm (không lấy kết quả). */
+  cancelRecording(): void {
+    try { this.mediaRecorder?.stop(); } catch { /* ignore */ }
+    this.cleanupStream();
+    this.recording.set(false);
+  }
+
+  private cleanupStream(): void {
+    try { this.stream?.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+    this.stream = null;
+    this.mediaRecorder = null;
   }
 
   /* ---------------- TTS ---------------- */
-  /** Phát audio blob từ backend. Trả Promise resolve khi nói xong. */
   speakBlob(blob: Blob): Promise<void> {
     return new Promise((resolve) => {
       this.stopAudio();
@@ -66,7 +88,6 @@ export class SpeechService {
     });
   }
 
-  /** Fallback: SpeechSynthesis trình duyệt. */
   speakBrowser(text: string, lang = 'vi-VN'): Promise<void> {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve();

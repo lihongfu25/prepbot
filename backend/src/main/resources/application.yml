@@ -5,16 +5,22 @@ spring:
   application:
     name: jd-interview-backend
 
-  # ---- Supabase Postgres ----
-  # Lấy connection string ở: Supabase project > Settings > Database > Connection string (URI)
-  # Ví dụ: jdbc:postgresql://db.xxxx.supabase.co:5432/postgres
+  # ---- Upload audio (STT) ----
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+
+  # ---- Postgres (self-host bằng Docker, xem docker-compose.yml ở gốc repo) ----
   datasource:
-    url: ${SUPABASE_DB_URL:jdbc:postgresql://localhost:5432/postgres}
-    username: ${SUPABASE_DB_USER:postgres}
-    password: ${SUPABASE_DB_PASSWORD:postgres}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/jdinterview}
+    username: ${DB_USER:jdinterview}
+    password: ${DB_PASSWORD:jdinterview}
+    hikari:
+      maximum-pool-size: 10
   jpa:
     hibernate:
-      ddl-auto: update          # tự tạo bảng khi chạy lần đầu (dev). Production nên dùng migration.
+      ddl-auto: ${DDL_AUTO:update}   # dev: update; prod nên set validate + migration (Flyway/Liquibase)
     properties:
       hibernate:
         format_sql: false
@@ -25,13 +31,24 @@ app:
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200,http://localhost:5173}
 
+  auth:
+    secret: ${AUTH_SECRET:dev-secret-change-me}          # đổi trong production
+    access-ttl-seconds: ${AUTH_ACCESS_TTL:300}           # access token: 5 phút (ngắn hạn)
+    refresh-ttl-seconds: ${AUTH_REFRESH_TTL:1800}        # refresh token: 30 phút
+    enforce: ${AUTH_ENFORCE:true}                        # bắt buộc access token cho /api/** (trừ /api/auth/**)
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}           # true khi chạy sau HTTPS (cookie refresh chỉ gửi qua TLS)
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}           # true khi deploy sau HTTPS (refresh cookie chỉ đi qua TLS)
+
   gemini:
     api-key: ${GEMINI_API_KEY:}                     # BẮT BUỘC
     model: ${GEMINI_MODEL:gemini-2.5-flash}
     base-url: https://generativelanguage.googleapis.com/v1beta
 
   tts:
-    provider: ${TTS_PROVIDER:fishaudio}             # fishaudio | none (frontend tự fallback browser TTS)
+    provider: ${TTS_PROVIDER:edge}                  # edge | fishaudio | none (frontend tự fallback browser TTS)
+    edge:
+      base-url: ${EDGE_TTS_URL:http://localhost:8001}   # microservice Python edge-tts
+      voice: ${EDGE_TTS_VOICE:vi-VN-HoaiMyNeural}        # vi-VN-HoaiMyNeural (nữ) | vi-VN-NamMinhNeural (nam)
     fishaudio:
       api-key: ${FISH_AUDIO_API_KEY:}
       base-url: https://api.fish.audio

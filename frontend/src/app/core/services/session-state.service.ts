@@ -9,6 +9,7 @@ export class SessionStateService {
   // cấu hình buổi phỏng vấn
   readonly config = signal<AnalyzeRequest | null>(null);
   readonly study = signal<StudyPlan | null>(null);
+  readonly jdId = signal<string | null>(null);   // JD đang phỏng vấn (UUID; để lưu session & phỏng vấn lại)
 
   // hội thoại
   readonly history = signal<Turn[]>([]);

@@ -1,0 +1,7 @@
+<div class="fixed left-1/2 -translate-x-1/2 bottom-6 z-[9999] flex flex-col items-center gap-2" style="font-family:'Plus Jakarta Sans',sans-serif;">
+  <div *ngFor="let t of toasts()" (click)="dismiss(t.id)"
+    class="fade-in px-4 py-[10px] rounded-[11px] text-[13px] font-semibold shadow-[0_10px_30px_rgba(16,24,40,.18)] cursor-pointer max-w-[420px]"
+    [style]="style(t.type)">
+    {{ t.text }}
+  </div>
+</div>

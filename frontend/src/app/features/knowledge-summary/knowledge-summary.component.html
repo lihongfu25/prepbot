@@ -1,0 +1,195 @@
+<main class="min-w-0 w-full flex flex-col">
+	<!-- topbar -->
+	<header class="h-[70px] flex-none flex items-center gap-[14px] px-6 bg-[#f5f6fa]/80 backdrop-blur-[8px] border-b border-[#e9edf5] sticky top-0 z-[5]">
+		<a routerLink="/jds" class="w-[38px] h-[38px] rounded-[11px] border border-[#e6eaf2] bg-white hover:bg-[#f5f6ff] flex items-center justify-center no-underline transition-colors">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+		</a>
+		<div class="flex items-center gap-3">
+			<div class="w-10 h-10 rounded-[11px] bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center font-extrabold text-[15px]">📚</div>
+			<div>
+				<h1 class="m-0 text-[17px] font-extrabold tracking-[-.02em]">{{ jdTitle() }}</h1>
+				<div class="text-[12px] text-[#94a3b8] font-semibold">
+					<span *ngIf="jdCompany()">{{ jdCompany() }} • </span>{{ topicsView().length }} nhóm chủ đề • {{ total() }} khái niệm cần ôn
+				</div>
+			</div>
+		</div>
+		<div class="flex-1"></div>
+		<a
+			[routerLink]="['/interview', jdId]"
+			class="flex items-center gap-2 h-[42px] px-[18px] bg-[#4f46e5] hover:bg-[#4338ca] text-white rounded-[12px] no-underline font-bold text-[13.5px] shadow-[0_6px_16px_rgba(79,70,229,.28)] transition-colors"
+		>
+			<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
+			Bắt đầu phỏng vấn
+		</a>
+	</header>
+
+	<div class="px-6 pt-6 pb-6 grid gap-[24px] items-start" style="grid-template-columns: 1fr 320px">
+		<!-- main content -->
+		<div class="flex flex-col gap-5 min-w-0">
+			<!-- AI summary -->
+			<section class="rounded-[20px] border border-[#e6eaff] p-6" style="background: linear-gradient(160deg, #f4f6ff, #fbfcff)">
+				<div class="flex items-center gap-[9px]">
+					<div class="w-[30px] h-[30px] rounded-[9px] bg-[#4f46e5] flex items-center justify-center">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M12 2 15 9l7 .5-5.5 4.5L18 21l-6-3.5L6 21l1.5-7L2 9.5 9 9z" />
+						</svg>
+					</div>
+					<span class="text-[13px] font-extrabold text-[#3730a3] tracking-[-.01em]">Tóm tắt từ AI</span>
+				</div>
+				<p class="mt-[14px] mb-0 text-[14px] leading-[1.65] text-[#334155]">
+					AI đã trích xuất các chủ đề & khái niệm cốt lõi cần ôn từ những JD bạn đã lưu. Ưu tiên các nhóm
+					<b class="text-[#4f46e5]">ưu tiên cao</b>, và tick vào từng khái niệm khi đã ôn xong để theo dõi tiến độ.
+				</p>
+				<div class="flex gap-[22px] mt-[18px] flex-wrap">
+					<div>
+						<div class="text-[22px] font-extrabold text-[#4f46e5]">{{ topicsView().length }}</div>
+						<div class="text-[11.5px] text-[#94a3b8] font-semibold">nhóm chủ đề</div>
+					</div>
+					<div>
+						<div class="text-[22px] font-extrabold text-[#4f46e5]">{{ total() }}</div>
+						<div class="text-[11.5px] text-[#94a3b8] font-semibold">khái niệm</div>
+					</div>
+					<div>
+						<div class="text-[22px] font-extrabold text-[#4f46e5]">{{ doneCount() }}</div>
+						<div class="text-[11.5px] text-[#94a3b8] font-semibold">đã ôn xong</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- topics -->
+			<ng-container *ngIf="loading()">
+				<section *ngFor="let i of [1, 2, 3]" class="bg-white border border-[#edf0f6] rounded-[20px] px-6 py-[22px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+					<div class="flex items-center gap-3"><div class="skeleton w-[42px] h-[42px] rounded-[12px]"></div><div class="flex-1"><div class="skeleton h-4 w-48 mb-2"></div><div class="skeleton h-3 w-28"></div></div></div>
+					<div class="flex flex-col gap-[10px] mt-[14px]">
+						<div class="skeleton h-4 w-3/4"></div>
+						<div class="skeleton h-4 w-2/3"></div>
+						<div class="skeleton h-4 w-1/2"></div>
+					</div>
+				</section>
+			</ng-container>
+			<section *ngFor="let t of topicsView()" class="bg-white border border-[#edf0f6] rounded-[20px] px-6 py-[22px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="flex items-center gap-3">
+					<div [style]="t.iconStyle" [innerHTML]="t.icon"></div>
+					<div class="flex-1">
+						<div class="text-[16px] font-extrabold tracking-[-.02em]">{{ t.name }}</div>
+						<div class="text-[12px] text-[#94a3b8] font-semibold mt-[2px]">{{ t.doneText }}</div>
+					</div>
+					<span [style]="t.prioStyle">{{ t.prio }}</span>
+				</div>
+				<div class="flex flex-col gap-[2px] mt-[14px]">
+					<div *ngFor="let c of t.items" [style]="c.wrapStyle">
+						<div class="flex gap-[13px] items-start py-[11px] px-3">
+							<span (click)="toggle(c.ti, c.ci)" [style]="c.boxStyle">
+								<svg *ngIf="c.showCheck" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="m20 6-11 11-5-5" />
+								</svg>
+							</span>
+							<div (click)="toggleOpen(c.ti, c.ci)" class="flex-1 cursor-pointer">
+								<div [style]="c.titleStyle">{{ c.title }}</div>
+								<div class="text-[12px] text-[#94a3b8] leading-[1.45] mt-[2px]">{{ c.why }}</div>
+							</div>
+							<button (click)="toggleOpen(c.ti, c.ci)" [style]="c.chevBtn" title="Xem kiến thức cốt lõi">
+								<span [style]="c.chevStyle"
+									><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg
+								></span>
+							</button>
+						</div>
+						<div *ngIf="c.open" style="padding: 2px 14px 16px 47px">
+							<div class="bg-[#fbfcff] border border-[#eef0fb] rounded-[13px] px-4 py-[15px]">
+								<div class="text-[11px] font-extrabold text-[#4f46e5] uppercase tracking-[.05em] mb-[10px]">Kiến thức cốt lõi</div>
+								<div class="flex flex-col gap-[9px]">
+									<div *ngFor="let pt of c.core" class="flex gap-[10px] items-start text-[13px] leading-[1.55] text-[#334155]">
+										<span class="w-[5px] h-[5px] rounded-full bg-[#818cf8] mt-[7px] flex-none"></span>
+										<span>{{ pt }}</span>
+									</div>
+								</div>
+								<pre
+									*ngIf="c.hasCode"
+									class="mt-[13px] max-w-full box-border bg-[#0f1628] text-[#c7d2fe] rounded-[11px] px-[15px] py-[13px] text-[12px] leading-[1.6] overflow-x-auto"
+									style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre"
+									>{{ c.code }}</pre
+								>
+								<div class="flex flex-wrap gap-[7px] mt-[13px]">
+									<span *ngFor="let tg of c.tags" class="text-[11px] font-bold text-[#4f46e5] bg-[#eef0ff] px-[10px] py-1 rounded-[7px]">{{ tg }}</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- right rail -->
+		<div class="sticky top-[98px] flex flex-col gap-[18px]">
+			<section class="bg-white border border-[#edf0f6] rounded-[20px] p-[22px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="text-[13px] font-extrabold tracking-[-.01em]">Tiến độ ôn tập</div>
+				<div class="flex items-end gap-[5px] mt-3">
+					<span class="text-[36px] font-extrabold tracking-[-.03em] leading-none text-[#4f46e5]">{{ pct() }}%</span>
+				</div>
+				<div class="h-[9px] rounded-[20px] bg-[#eef1f6] mt-[14px] overflow-hidden">
+					<div class="h-full rounded-[20px] transition-[width] duration-300" style="background: linear-gradient(90deg, #6366f1, #4f46e5)" [style.width.%]="pct()"></div>
+				</div>
+				<div class="text-[12px] text-[#94a3b8] font-semibold mt-[10px]">{{ doneCount() }}/{{ total() }} khái niệm đã ôn xong</div>
+			</section>
+
+			<!-- Độ phù hợp CV <-> JD -->
+			<section class="bg-white border border-[#edf0f6] rounded-[20px] p-[22px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="flex items-center justify-between">
+					<div class="text-[13px] font-extrabold tracking-[-.01em]">Độ phù hợp với JD</div>
+					<span *ngIf="matchResult() as m" class="text-[13px] font-extrabold" [style.color]="fitColor(m.fitScore)">{{ m.fitScore }}%</span>
+				</div>
+
+				<!-- CV status -->
+				<div class="mt-3 flex items-center gap-[10px] rounded-[12px] border border-[#eef1f6] bg-[#fafbfe] px-3 py-[10px]">
+					<span class="w-9 h-9 rounded-[10px] bg-[#eef0ff] flex items-center justify-center flex-none">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /></svg>
+					</span>
+					<div class="flex-1 min-w-0">
+						<div class="text-[12.5px] font-bold truncate">{{ cv() ? (cv()!.fileName || 'CV của bạn') : 'Chưa có CV' }}</div>
+						<div class="text-[11px] text-[#94a3b8] font-semibold">{{ cv() ? 'Đã tải lên' : 'Cần CV để kiểm tra' }}</div>
+					</div>
+					<label class="text-[12px] font-bold text-[#4f46e5] cursor-pointer whitespace-nowrap" [class.pointer-events-none]="uploadingCv()">
+						{{ uploadingCv() ? 'Đang đọc…' : cv() ? 'Đổi CV' : 'Upload' }}
+						<input type="file" accept="application/pdf,image/*" class="hidden" [disabled]="uploadingCv()" (change)="onCvFile($event)" />
+					</label>
+				</div>
+
+				<button (click)="runMatch()" [disabled]="matching() || !cv()"
+					class="w-full mt-3 h-[42px] rounded-[12px] bg-[#4f46e5] hover:bg-[#4338ca] disabled:opacity-50 text-white font-bold text-[13px] flex items-center justify-center gap-2 transition-colors">
+					<span *ngIf="matching()" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full spin-slow"></span>
+					{{ matching() ? 'AI đang so khớp…' : matchResult() ? 'Kiểm tra lại' : 'Kiểm tra độ phù hợp' }}
+				</button>
+
+				<!-- kết quả -->
+				<div *ngIf="matchResult() as m" class="mt-4 flex flex-col gap-[14px]">
+					<div>
+						<div class="text-[11.5px] font-extrabold text-[#16a34a] uppercase tracking-[.04em] mb-[7px]">Đã đáp ứng</div>
+						<div class="flex flex-wrap gap-[6px]">
+							<span *ngFor="let s of m.matched" class="text-[11.5px] font-bold text-[#16a34a] bg-[#eafaf1] px-[9px] py-1 rounded-[7px]">{{ s }}</span>
+							<span *ngIf="!m.matched.length" class="text-[12px] text-[#94a3b8]">—</span>
+						</div>
+					</div>
+					<div>
+						<div class="text-[11.5px] font-extrabold text-[#e11d69] uppercase tracking-[.04em] mb-[7px]">Còn thiếu</div>
+						<div class="flex flex-wrap gap-[6px]">
+							<span *ngFor="let s of m.missing" class="text-[11.5px] font-bold text-[#e11d69] bg-[#fdeef2] px-[9px] py-1 rounded-[7px]">{{ s }}</span>
+							<span *ngIf="!m.missing.length" class="text-[12px] text-[#94a3b8]">—</span>
+						</div>
+					</div>
+					<p *ngIf="m.suggestion" class="text-[12.5px] leading-[1.55] text-[#334155] bg-[#fbfcff] border border-[#eef0fb] rounded-[11px] px-3 py-[11px] m-0">
+						💡 {{ m.suggestion }}
+					</p>
+				</div>
+			</section>
+
+			<a
+				routerLink="/jds"
+				class="flex items-center justify-center gap-[9px] h-[50px] text-white rounded-[15px] no-underline font-extrabold text-[14.5px] shadow-[0_12px_26px_rgba(79,70,229,.3)] hover:brightness-105 transition-all"
+				style="background: linear-gradient(135deg, #6366f1, #4f46e5)"
+			>
+				<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
+				Sẵn sàng — Phỏng vấn ngay
+			</a>
+		</div>
+	</div>
+</main>

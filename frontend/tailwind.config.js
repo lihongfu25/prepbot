@@ -7,7 +7,8 @@ module.exports = {
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
     },
   },
-  // QUAN TRỌNG: tắt preflight để Tailwind không xung đột CSS với Ng Zorro (Ant Design)
-  corePlugins: { preflight: false },
+  // Preflight BẬT: cần bộ reset base của Tailwind (đặc biệt border-style: solid)
+  // để native input/select/textarea/button không dùng viền bevel inset/outset của trình duyệt.
+  // (Trước đây tắt để tránh xung đột Ng Zorro — nay đã gỡ Ng Zorro nên bật lại.)
   plugins: [],
 };

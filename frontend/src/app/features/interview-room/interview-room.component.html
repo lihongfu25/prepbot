@@ -1,0 +1,166 @@
+		<div class="h-screen flex flex-col overflow-hidden text-[#e8ecf6]"
+			style="background:radial-gradient(1200px 700px at 30% -10%,#182142,#0a0e1a 60%);font-family:'Plus Jakarta Sans',sans-serif;">
+
+			<!-- top bar -->
+			<header class="h-[62px] flex-none flex items-center gap-4 px-[22px] border-b border-white/[.07]">
+				<div class="flex items-center gap-[11px]">
+					<div class="w-[34px] h-[34px] rounded-[10px] bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center font-extrabold text-[14px]">{{ jdLogo() }}</div>
+					<div>
+						<div class="text-[13.5px] font-bold tracking-[-.01em]">{{ jdTitle() }}</div>
+						<div class="text-[11px] text-[#8b96b3] font-semibold">{{ jdSubtitle() }}</div>
+					</div>
+				</div>
+				<div class="flex-1"></div>
+				<div class="flex items-center gap-2 bg-white/[.06] border border-white/[.08] rounded-[11px] px-[14px] py-2">
+					<span class="w-2 h-2 rounded-full bg-[#ef4444]" style="box-shadow:0 0 0 4px rgba(239,68,68,.18);"></span>
+					<span class="text-[13px] font-bold tabular-nums" [class.text-rose-400]="timeLeftMs() <= 30000">{{ clock() }}</span>
+				</div>
+				<div class="bg-white/[.06] border border-white/[.08] rounded-[11px] px-[14px] py-2 text-[13px] font-bold">Câu <span class="text-[#a5b4fc]">{{ qIndex() }}</span> / {{ maxQuestions }}</div>
+				<a routerLink="/dashboard" class="flex items-center gap-[7px] h-10 px-[15px] border border-white/10 rounded-[11px] no-underline text-[#cbd3e6] hover:bg-white/[.06] font-bold text-[13px] transition-colors">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+					Thoát
+				</a>
+			</header>
+
+			<!-- body -->
+			<div class="flex-1 flex min-h-0">
+				<!-- stage -->
+				<div class="flex-1 relative flex flex-col p-6 min-w-0">
+					<!-- question banner -->
+					<div class="max-w-[680px] mx-auto mt-[2px] text-center">
+						<div class="inline-block text-[11.5px] font-bold px-[14px] py-[6px] rounded-[20px] tracking-[.01em]" [style]="phaseTagStyle()">{{ phaseTag() }}</div>
+						<div class="text-[20px] font-bold leading-[1.4] tracking-[-.01em] mt-[14px] text-[#f2f5fc]">{{ question() }}</div>
+					</div>
+
+					<!-- AI orb -->
+					<div class="flex-1 flex items-center justify-center relative">
+						<div class="relative w-[190px] h-[190px] flex items-center justify-center" style="animation:floaty 5s ease-in-out infinite;">
+							<ng-container *ngIf="orbActive()">
+								<span class="absolute inset-0 rounded-full" style="background:radial-gradient(circle,#6366f1,transparent 70%);animation:ring 2.4s ease-out infinite;"></span>
+								<span class="absolute inset-0 rounded-full" style="background:radial-gradient(circle,#818cf8,transparent 70%);animation:ring 2.4s ease-out infinite;animation-delay:1.2s;"></span>
+							</ng-container>
+							<div class="w-[132px] h-[132px] rounded-full flex items-center justify-center"
+								style="background:conic-gradient(from 140deg,#818cf8,#6366f1,#4f46e5,#818cf8);box-shadow:0 20px 50px rgba(79,70,229,.45),inset 0 2px 10px rgba(255,255,255,.3);">
+								<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg>
+							</div>
+						</div>
+					</div>
+
+					<div class="text-center text-[13px] font-bold text-[#a5b4fc] mb-[6px]">Interviewer AI</div>
+
+					<!-- manual answer editor (chỉ khi trình duyệt không hỗ trợ ghi âm) -->
+					<div *ngIf="!speech.recordingSupported && phase() === 'awaiting'"
+						class="max-w-[680px] w-full mx-auto mb-2 rounded-[16px] border border-white/10 p-4"
+						style="background:rgba(20,27,48,.85);backdrop-filter:blur(6px);">
+						<div class="text-[11.5px] font-bold text-amber-300 mb-2">✏️ Gõ câu trả lời của bạn</div>
+						<textarea [(ngModel)]="manualAnswer" rows="3" placeholder="Gõ / sửa câu trả lời…"
+							class="w-full bg-[#0a0e1a]/60 border border-white/10 rounded-[11px] px-3 py-2.5 text-[13.5px] text-[#e8ecf6] outline-none resize-none placeholder:text-[#5b6b8f]" style="font-family:inherit;"></textarea>
+					</div>
+
+					<!-- self view PIP -->
+					<div class="absolute right-6 bottom-5 w-[200px] h-[132px] rounded-[16px] overflow-hidden border border-white/10 flex items-center justify-center"
+						style="background:linear-gradient(160deg,#1b2440,#141b30);box-shadow:0 12px 30px rgba(0,0,0,.4);">
+						<div *ngIf="camOn()" class="w-[62px] h-[62px] rounded-full bg-[#dbe4ff] text-[#3730a3] flex items-center justify-center font-extrabold text-[22px]">{{ initials() }}</div>
+						<svg *ngIf="!camOn()" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#5b6b8f" stroke-width="2" stroke-linecap="round"><path d="m2 2 20 20M10.7 5.1A2 2 0 0 1 12 5a7 7 0 0 1 7 7 2 2 0 0 1-.1.7M6.6 6.6A7 7 0 0 0 5 12a7 7 0 0 0 12.4 4.4"/></svg>
+						<div class="absolute left-[10px] bottom-[9px] flex items-center gap-[6px] bg-black/40 px-[9px] py-1 rounded-[8px]">
+							<span *ngIf="isRecording()" class="flex items-end gap-[2px] h-3">
+								<span class="w-[2.5px] bg-[#34d399] rounded-[2px]" style="animation:eq .8s ease-in-out infinite;"></span>
+								<span class="w-[2.5px] bg-[#34d399] rounded-[2px]" style="animation:eq .8s ease-in-out infinite .2s;"></span>
+								<span class="w-[2.5px] bg-[#34d399] rounded-[2px]" style="animation:eq .8s ease-in-out infinite .4s;"></span>
+							</span>
+							<span class="text-[11px] font-bold text-white">Bạn</span>
+						</div>
+					</div>
+				</div>
+
+				<!-- transcript panel -->
+				<aside class="w-[340px] flex-none border-l border-white/[.07] flex flex-col" style="background:rgba(10,14,26,.5);">
+					<div class="px-[18px] py-4 border-b border-white/[.07] flex items-center gap-2">
+						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8b96b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9h8M8 13h5"/><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+						<span class="text-[13px] font-extrabold">Bản ghi trực tiếp</span>
+					</div>
+					<div class="transcript-scroll flex-1 overflow-y-auto px-4 pt-4 pb-2 flex flex-col gap-4">
+						<div *ngFor="let m of history()" class="flex flex-col gap-[5px]" [class.items-start]="m.role === 'ai'" [class.items-end]="m.role === 'user'">
+							<div class="text-[11px] font-bold px-1" [style.color]="m.role === 'ai' ? '#a5b4fc' : '#94a3b8'">{{ m.role === 'ai' ? 'Interviewer AI' : 'Bạn' }}</div>
+							<div class="max-w-[88%] text-[13px] leading-[1.5] px-[14px] py-[11px]"
+								[style.background]="m.role === 'ai' ? 'rgba(255,255,255,.07)' : '#4f46e5'"
+								[style.color]="m.role === 'ai' ? '#dbe2f0' : '#fff'"
+								[style.border-radius]="m.role === 'ai' ? '4px 14px 14px 14px' : '14px 14px 4px 14px'">{{ m.text }}</div>
+						</div>
+						<div *ngIf="isRecording()" class="self-end flex gap-1 px-[14px] py-[10px] bg-[#4f46e5]" style="border-radius:14px 14px 4px 14px;">
+							<span class="w-[6px] h-[6px] rounded-full bg-white" style="animation:dot 1.2s infinite;"></span>
+							<span class="w-[6px] h-[6px] rounded-full bg-white" style="animation:dot 1.2s infinite .2s;"></span>
+							<span class="w-[6px] h-[6px] rounded-full bg-white" style="animation:dot 1.2s infinite .4s;"></span>
+						</div>
+						<div *ngIf="phase() === 'transcribing'" class="self-end flex items-center gap-2 text-[12px] text-[#94a3b8] px-2">
+							<span class="w-4 h-4 border-2 border-white/20 border-t-white/70 rounded-full spin-slow"></span> AI đang xử lý…
+						</div>
+					</div>
+				</aside>
+			</div>
+
+			<!-- control bar -->
+			<footer class="h-[86px] flex-none flex items-center justify-center gap-[14px] border-t border-white/[.07] relative px-4">
+				<div class="flex gap-3">
+					<!-- mic (record / stop) -->
+					<button *ngIf="speech.recordingSupported" (click)="onMic()"
+						[disabled]="phase() !== 'awaiting' && phase() !== 'recording'"
+						class="w-14 h-[52px] rounded-[15px] border border-white/[.12] flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+						[class.mic-pulse]="isRecording()"
+						[style.background]="isRecording() ? '#ef4444' : 'rgba(255,255,255,.08)'"
+						[title]="isRecording() ? 'Dừng & chuyển văn bản' : 'Nhấn để trả lời'">
+						<svg *ngIf="!isRecording()" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg>
+						<svg *ngIf="isRecording()" width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+					</button>
+					<!-- camera (cosmetic self-view toggle) -->
+					<button (click)="camOn.set(!camOn())"
+						class="w-14 h-[52px] rounded-[15px] border border-white/[.12] flex items-center justify-center cursor-pointer transition-colors"
+						[style.background]="camOn() ? 'rgba(255,255,255,.08)' : '#ef4444'" title="Bật/tắt camera">
+						<svg *ngIf="camOn()" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+						<svg *ngIf="!camOn()" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M10.7 5.1A2 2 0 0 1 12 5a7 7 0 0 1 7 7"/><path d="M16 16H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.3-1.9"/></svg>
+					</button>
+				</div>
+
+				<div class="w-px h-9 bg-white/10"></div>
+
+				<div class="flex gap-3">
+					<button (click)="replay()" [disabled]="!lastQuestion"
+						class="flex items-center gap-2 h-[52px] px-[18px] rounded-[15px] border border-white/[.12] bg-white/[.06] text-[#cbd3e6] font-bold text-[13px] cursor-pointer transition-colors hover:bg-white/[.1] disabled:opacity-40 disabled:cursor-not-allowed">
+						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>
+						Nghe lại
+					</button>
+					<button (click)="skip()" [disabled]="phase() !== 'awaiting'"
+						class="flex items-center gap-2 h-[52px] px-[18px] rounded-[15px] border border-white/[.12] bg-white/[.06] text-[#cbd3e6] font-bold text-[13px] cursor-pointer transition-colors hover:bg-white/[.1] disabled:opacity-40 disabled:cursor-not-allowed">
+						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8zM19 5v14"/></svg>
+						Bỏ qua
+					</button>
+				</div>
+
+				<!-- send (chỉ khi gõ tay - không hỗ trợ ghi âm) -->
+				<button *ngIf="!speech.recordingSupported" (click)="sendManual()"
+					[disabled]="!speech.recordingSupported && phase() !== 'awaiting'"
+					class="flex items-center gap-[9px] h-[52px] px-[24px] rounded-[15px] border-none bg-white text-[#111827] font-extrabold text-[14.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>
+					Gửi
+				</button>
+
+				<div class="w-px h-9 bg-white/10"></div>
+
+				<!-- end & score -->
+				<button (click)="end('Bạn đã kết thúc phỏng vấn.')" [disabled]="phase() === 'scoring'"
+					class="flex items-center gap-[9px] h-[52px] px-6 rounded-[15px] bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-[14.5px] cursor-pointer border-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+					style="box-shadow:0 10px 26px rgba(22,163,74,.35);">
+					<span *ngIf="phase() === 'scoring'" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full spin-slow"></span>
+					<svg *ngIf="phase() !== 'scoring'" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>
+					{{ phase() === 'scoring' ? 'Đang chấm điểm…' : 'Kết thúc & xem kết quả' }}
+				</button>
+
+				<div class="w-px h-9 bg-white/10"></div>
+
+				<!-- hang up (exit) -->
+				<a routerLink="/dashboard" title="Thoát phỏng vấn"
+					class="w-14 h-[52px] rounded-[15px] bg-[#ef4444] hover:bg-[#dc2626] flex items-center justify-center no-underline transition-colors" style="box-shadow:0 8px 22px rgba(239,68,68,.35);">
+					<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.5.5A2 2 0 0 1 23 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 5.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" transform="rotate(135 12 12)"/></svg>
+				</a>
+			</footer>
+		</div>

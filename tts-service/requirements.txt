@@ -1,0 +1,5 @@
+fastapi>=0.110
+# uvicorn thường (không [standard]) -> bỏ uvloop/httptools/websockets, ảnh nhỏ hơn; đủ cho service proxy TTS.
+uvicorn>=0.29
+# >=7.0: các bản cũ (6.1.x) hay lỗi 403/NoAudioReceived do Microsoft đổi cơ chế token (Sec-MS-GEC).
+edge-tts>=7.0.0

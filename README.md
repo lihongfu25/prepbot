@@ -1,83 +1,27 @@
-# JD → Interview AI
+# PrepBOT — JD-based mock interviews
 
-Ứng dụng web luyện phỏng vấn **voice-to-voice**: nhập JD → AI tạo study notes → vào phòng phỏng vấn nói chuyện với AI (AI đào sâu theo câu trả lời) → AI chấm điểm theo 4 tiêu chí có trọng số.
+Luyện phỏng vấn giọng nói với AI từ chính mô tả công việc (JD). Dán JD, hệ thống tổng hợp kiến thức cần ôn, tạo "phòng phỏng vấn", phỏng vấn bạn bằng hỏi–đáp giọng nói rồi chấm điểm và đánh giá chi tiết.
 
-Full-stack đúng tech stack đã chốt:
+## Tính năng
 
-| Layer | Công nghệ |
-|---|---|
-| Frontend | Angular 17 (standalone, signals) + Ng Zorro + Tailwind |
-| Backend | Spring Boot 3 (REST, WebClient reactive) |
-| AI/LLM | Google Gemini 2.5 Flash |
-| TTS | Fish Audio S2.1 (interface swappable) → fallback giọng trình duyệt |
-| STT | Web Speech API (browser-native) |
-| Database | Supabase (Postgres) qua Spring Data JPA |
+- **JD → phòng phỏng vấn:** thêm JD (nhập tay hoặc upload file PDF/ảnh, AI tự bóc tách) sẽ đồng thời tạo một phòng phỏng vấn.
+- **Tổng hợp kiến thức theo JD:** AI phân tích JD thành các chủ đề/khái niệm cần ôn kèm "kiến thức cốt lõi"; tick hoàn thành từng mục.
+- **Phỏng vấn voice-to-voice:** AI đọc câu hỏi (TTS), bạn trả lời bằng micro; một lượt gộp STT + sinh câu hỏi tiếp theo trong một call để giữ nhịp.
+- **Chấm điểm & báo cáo:** điểm theo tiêu chí (kỹ thuật, giải quyết vấn đề, giao tiếp, kinh nghiệm) + nhận xét từng câu, lưu lại để xem lại.
+- **CV & độ phù hợp:** upload CV, chấm mức phù hợp CV ↔ JD, chỉ ra điểm còn thiếu.
+- **Đa người dùng:** mọi dữ liệu (JD, phòng, CV, buổi phỏng vấn) gắn theo tài khoản đăng nhập.
 
-> `prototype/` chứa bản demo 1 file HTML chạy nhanh không cần backend. Bản full-stack nằm ở `backend/` và `frontend/`.
+## Kiến trúc
 
----
-
-## 1. Backend (Spring Boot)
-
-Yêu cầu: **JDK 21**, Maven.
-
-```bash
-cd backend
-
-# cấu hình biến môi trường (xem backend/.env.example)
-export GEMINI_API_KEY="AIza..."            # bắt buộc — lấy ở https://aistudio.google.com/apikey
-export SUPABASE_DB_URL="jdbc:postgresql://db.xxxx.supabase.co:5432/postgres"
-export SUPABASE_DB_USER="postgres"
-export SUPABASE_DB_PASSWORD="..."
-export FISH_AUDIO_API_KEY=""               # tuỳ chọn; bỏ trống = dùng giọng trình duyệt
-export CORS_ORIGINS="http://localhost:4200"
-
-./mvnw spring-boot:run        # hoặc: mvn spring-boot:run
+```
+Angular 17 (SPA, nginx)  ──/api──▶  Spring Boot (Java 21)  ──▶  PostgreSQL
+                                          │
+                                          ├──▶  Google Gemini   (phân tích JD, hỏi, STT, chấm điểm)
+                                          └──▶  edge-tts service (FastAPI, giọng tiếng Việt)
 ```
 
-Chạy ở `http://localhost:8080`. Bảng `interview_session`, `qa_record` tự tạo khi khởi động (ddl-auto=update).
-
-### API
-
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| POST | `/api/analyze` | Phân tích JD → study plan |
-| POST | `/api/next-question` | Sinh câu hỏi / follow-up theo lịch sử |
-| POST | `/api/score` | Chấm điểm có trọng số toàn buổi |
-| POST | `/api/tts` | Text → audio mp3 (204 nếu không cấu hình TTS) |
-| POST/GET | `/api/sessions` | Lưu / liệt kê lịch sử phỏng vấn |
-
-### Đổi nhà cung cấp TTS
-
-Fish Audio free tier hết hạn **24/07/2026**. Khi đó chỉ cần tạo class mới `implements TtsService`
-(trong `service/tts/`) và đặt `app.tts.provider` tương ứng — phần còn lại không phải sửa.
-
----
-
-## 2. Frontend (Angular)
-
-Yêu cầu: **Node 18+**.
-
-```bash
-cd frontend
-npm install
-npm start                      # http://localhost:4200
-```
-
-Cấu hình URL backend trong `src/environments/environment.ts` (`apiBaseUrl`).
-
-Build production: `npm run build` → deploy `dist/` lên Vercel (frontend) và backend lên Render/Railway/Fly.
-
----
-
-## 3. Luồng hoạt động
-
-1. **JD Input** — nhập JD + role/level/loại + thời lượng (15–30 phút). Gemini trả về chủ đề trọng tâm, câu hỏi thường gặp, tài nguyên ôn tập.
-2. **Interview Room** — AI hỏi (TTS đọc), bạn nhấn mic trả lời (STT). AI đọc lịch sử hội thoại để **follow-up khai thác chính câu trả lời trước đó**. Có timer đếm ngược, transcript live, waveform. Tự kết thúc khi hết giờ.
-3. **Report** — Gemini chấm 4 tiêu chí: chuyên môn (35%), giải quyết vấn đề (25%), giao tiếp (20%), kinh nghiệm (20%). Backend tính **điểm trung bình có trọng số**, hiển thị radar + nhận xét từng câu, lưu Supabase.
-
-## Lưu ý
-
-- **Web Speech API** (STT) chạy tốt nhất trên Chrome/Edge. Trình duyệt khác sẽ tự hiện ô gõ tay.
-- Tailwind đã tắt `preflight` để không xung đột CSS với Ng Zorro.
-- Gemini key đặt ở **backend** (không lộ ra client).
+- **Frontend:** Angular 17 standalone + Signals, Tailwind CSS, lazy-load theo feature; nginx phục vụ tĩnh và reverse-proxy `/api` sang backend (cùng origin, không cần CORS ở prod).
+- **Backend:** Spring Boot 3.3 (Java 21), JPA/Hibernate, WebClient. Không dùng Spring Security — tự xử lý auth bằng filter + token.
+- **Database:** PostgreSQL. Khoá chính mọi bảng là **UUID**.
+- **AI:** Gemini (đa phương thức: đọc PDF/ảnh/audio qua `inline_data`, controlled generation bằng `responseSchema`).
+- **TTS:** microservice Python `edge-tts` (miễn phí, có giọng tiếng Việt); có thể đổi provider sang `fishaudio` hoặc `none` (frontend tự fallback giọng trình duyệt).

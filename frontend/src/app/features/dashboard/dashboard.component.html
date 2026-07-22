@@ -1,0 +1,165 @@
+<main class="min-w-0 w-full flex flex-col">
+	<!-- topbar -->
+	<header class="h-[70px] flex-none flex items-center gap-4 px-6 bg-[#f5f6fa]/80 backdrop-blur-[8px] border-b border-[#e9edf5] sticky top-0 z-[5]">
+		<div class="relative flex-1 max-w-[420px]">
+			<svg class="absolute left-[14px] top-1/2 -translate-y-1/2" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round">
+				<circle cx="11" cy="11" r="8" />
+				<path d="m21 21-4.3-4.3" />
+			</svg>
+			<input
+				[ngModel]="search()"
+				(ngModelChange)="search.set($event)"
+				(keyup.enter)="submitSearch()"
+				placeholder="Tìm JD, buổi phỏng vấn… (Enter để xem tất cả)"
+				class="w-full h-[42px] border border-[#e6eaf2] bg-white rounded-[12px] pl-9 pr-[14px] text-[13.5px] text-[#0f172a] outline-none"
+				style="font-family: inherit"
+			/>
+		</div>
+		<div class="flex-1"></div>
+		<!-- <button class="w-[42px] h-[42px] rounded-[12px] border border-[#e6eaf2] bg-white flex items-center justify-center cursor-pointer relative">
+			<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+				<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+			</svg>
+			<span class="absolute top-[9px] right-[10px] w-2 h-2 rounded-full bg-[#ef4444] border-2 border-white"></span>
+		</button> -->
+		<a
+			routerLink="/jds"
+			class="flex items-center gap-2 h-[42px] px-[18px] bg-[#4f46e5] hover:bg-[#4338ca] text-white rounded-[12px] no-underline font-bold text-[13.5px] shadow-[0_6px_16px_rgba(79,70,229,.28)] transition-colors"
+		>
+			<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+			Thêm JD mới
+		</a>
+	</header>
+
+	<div class="px-6 pt-[24px] pb-6 flex flex-col gap-[24px]">
+		<!-- greeting -->
+		<div class="flex items-end justify-between gap-5 flex-wrap">
+			<div>
+				<div class="text-[13px] font-semibold text-[#94a3b8]">{{ today }}</div>
+				<h1 class="mt-[6px] mb-0 text-[27px] font-extrabold tracking-[-.025em]">Chào {{ userName() }} 👋</h1>
+				<p class="mt-[7px] mb-0 text-[14px] text-[#64748b]">
+					Bạn có <b class="text-[#4f46e5]">{{ topicsToReview() }} chủ đề</b> cần ôn<span *ngIf="pendingCount() > 0">
+						và <b class="text-[#4f46e5]">{{ pendingCount() }} buổi phỏng vấn</b> đang chờ</span
+					>.
+				</p>
+			</div>
+		</div>
+
+		<!-- stats -->
+		<div class="grid grid-cols-4 gap-[18px]">
+			<div *ngIf="loading()" class="contents">
+				<div *ngFor="let i of [1, 2, 3, 4]" class="bg-white border border-[#edf0f6] rounded-[18px] p-5 shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+					<div class="skeleton w-[42px] h-[42px] rounded-[12px]"></div>
+					<div class="skeleton h-6 w-16 mt-4"></div>
+					<div class="skeleton h-3 w-24 mt-[8px]"></div>
+				</div>
+			</div>
+			<div *ngFor="let s of stats()" class="bg-white border border-[#edf0f6] rounded-[18px] p-5 shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<span [style]="s.iconWrap" [innerHTML]="s.icon"></span>
+				<div class="text-[28px] font-extrabold tracking-[-.03em] mt-4">{{ s.value }}</div>
+				<div class="text-[12.5px] text-[#94a3b8] font-semibold mt-[2px]">{{ s.label }}</div>
+			</div>
+		</div>
+
+		<!-- two column -->
+		<div class="grid grid-cols-[1.5fr_1fr] gap-[22px] items-start">
+			<!-- recent JD -->
+			<section class="bg-white border border-[#edf0f6] rounded-[20px] px-[6px] pt-[6px] pb-2 shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="flex items-center justify-between px-[18px] pt-[18px] pb-3">
+					<h2 class="m-0 text-[16px] font-extrabold tracking-[-.02em]">JD gần đây</h2>
+					<a routerLink="/jds" class="text-[12.5px] font-bold text-[#4f46e5] no-underline">Xem tất cả →</a>
+				</div>
+				<div class="flex flex-col">
+					<div *ngIf="loading()">
+						<div *ngFor="let i of [1, 2, 3]" class="flex items-center gap-[14px] px-4 py-[13px]">
+							<div class="skeleton w-[42px] h-[42px] rounded-[12px]"></div>
+							<div class="flex-1">
+								<div class="skeleton h-3.5 w-40 mb-2"></div>
+								<div class="skeleton h-3 w-24"></div>
+							</div>
+							<div class="skeleton h-6 w-16 rounded-[20px]"></div>
+						</div>
+					</div>
+					<div *ngIf="!loading() && filteredJds().length === 0" class="px-4 py-8 text-center text-[13px] text-[#94a3b8] font-semibold">
+						<span *ngIf="!search().trim()">Chưa có JD nào. <a routerLink="/jds" class="text-[#4f46e5] no-underline">Thêm JD đầu tiên →</a></span>
+						<span *ngIf="search().trim()">Không tìm thấy JD khớp "{{ search() }}".</span>
+					</div>
+					<div *ngFor="let j of filteredJds()" class="flex items-center gap-[14px] px-4 py-[13px] rounded-[14px] hover:bg-[#f7f8fc]">
+						<div [style]="j.logoStyle">{{ j.logo }}</div>
+						<div class="flex-1 min-w-0">
+							<div class="text-[14px] font-bold tracking-[-.01em] truncate">{{ j.title }}</div>
+							<div class="text-[12px] text-[#94a3b8] font-semibold mt-[2px]">{{ j.meta }}</div>
+						</div>
+						<span [style]="j.tagStyle">{{ j.level }}</span>
+						<div class="flex gap-2">
+							<a
+								[routerLink]="['/knowledge', j.id]"
+								title="Tổng hợp kiến thức"
+								class="w-9 h-9 rounded-[10px] border border-[#e6eaf2] bg-white hover:border-[#c7cdf7] hover:bg-[#f5f6ff] flex items-center justify-center no-underline transition-colors"
+							>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="M12 7v14" />
+									<path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+								</svg>
+							</a>
+							<a routerLink="/jds" title="Bắt đầu phỏng vấn" class="w-9 h-9 rounded-[10px] bg-[#4f46e5] hover:bg-[#4338ca] flex items-center justify-center no-underline transition-colors">
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
+							</a>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- right column -->
+			<div class="flex flex-col gap-[22px]">
+				<!-- readiness -->
+				<section class="rounded-[20px] p-[22px] text-white shadow-[0_12px_28px_rgba(79,70,229,.28)]" style="background: linear-gradient(160deg, #4f46e5, #6366f1)">
+					<div class="text-[13px] font-bold opacity-85">Mức độ sẵn sàng</div>
+					<div class="flex items-end gap-[6px] mt-2">
+						<span class="text-[40px] font-extrabold tracking-[-.03em] leading-none">{{ readiness() }}</span>
+						<span class="text-[16px] font-bold opacity-70 mb-1">/100</span>
+					</div>
+					<div class="h-2 rounded-[20px] bg-white/25 mt-[14px] overflow-hidden">
+						<div class="h-full bg-white rounded-[20px] transition-[width] duration-300" [style.width.%]="readiness()"></div>
+					</div>
+					<p class="mt-3 mb-0 text-[12.5px] leading-[1.5] opacity-90">
+						<span *ngIf="topicsToReview() > 0"
+							>Còn <b>{{ topicsToReview() }} chủ đề</b> cần ôn để tăng khả năng vượt phỏng vấn.</span
+						>
+						<span *ngIf="topicsToReview() === 0">Bạn đã ôn hết các chủ đề — sẵn sàng cho buổi phỏng vấn tiếp theo!</span>
+					</p>
+				</section>
+
+				<!-- recent interviews -->
+				<section class="bg-white border border-[#edf0f6] rounded-[20px] px-[6px] pt-[6px] pb-[10px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+					<div class="flex items-center justify-between px-4 pt-[18px] pb-[10px]">
+						<h2 class="m-0 text-[16px] font-extrabold tracking-[-.02em]">Phỏng vấn gần đây</h2>
+						<a routerLink="/interviews" class="text-[12.5px] font-bold text-[#4f46e5] no-underline">Tất cả</a>
+					</div>
+					<div *ngIf="loading()">
+						<div *ngFor="let i of [1, 2, 3]" class="flex items-center gap-[13px] px-[14px] py-3">
+							<div class="skeleton w-[46px] h-[46px] rounded-[12px]"></div>
+							<div class="flex-1">
+								<div class="skeleton h-3.5 w-32 mb-2"></div>
+								<div class="skeleton h-3 w-20"></div>
+							</div>
+							<div class="skeleton h-5 w-16 rounded-[20px]"></div>
+						</div>
+					</div>
+					<div *ngIf="!loading() && filteredInterviews().length === 0" class="px-[14px] py-8 text-center text-[13px] text-[#94a3b8] font-semibold">
+						{{ search().trim() ? 'Không tìm thấy buổi phỏng vấn khớp.' : 'Chưa có buổi phỏng vấn nào.' }}
+					</div>
+					<a *ngFor="let v of filteredInterviews()" [routerLink]="v.link" class="flex items-center gap-[13px] px-[14px] py-3 rounded-[14px] no-underline text-inherit hover:bg-[#f7f8fc]">
+						<div [style]="v.scoreStyle">{{ v.score }}</div>
+						<div class="flex-1 min-w-0">
+							<div class="text-[13.5px] font-bold truncate">{{ v.title }}</div>
+							<div class="text-[11.5px] text-[#94a3b8] font-semibold mt-[2px]">{{ v.date }}</div>
+						</div>
+						<span [style]="v.statusStyle">{{ v.status }}</span>
+					</a>
+				</section>
+			</div>
+		</div>
+	</div>
+</main>

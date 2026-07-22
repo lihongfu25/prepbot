@@ -1,0 +1,204 @@
+<div class="h-screen grid overflow-hidden text-[#0f172a]" style="grid-template-columns: 1.05fr 1fr; font-family: 'Plus Jakarta Sans', sans-serif">
+	<!-- LEFT: brand / showcase -->
+	<div class="relative text-white px-[24px] py-6 flex flex-col overflow-hidden max-lg:hidden" style="background: radial-gradient(900px 600px at 25% -10%, #5b53f0, #4338ca 55%, #2f2a95)">
+		<!-- decorative blobs -->
+		<div class="absolute w-[340px] h-[340px] rounded-full -top-[90px] -right-[70px]" style="background: radial-gradient(circle, rgba(129, 140, 248, 0.5), transparent 70%); filter: blur(6px)"></div>
+		<div class="absolute w-[280px] h-[280px] rounded-full -bottom-[60px] -left-[40px]" style="background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%)"></div>
+
+		<div class="flex items-center gap-3 relative">
+			<div class="w-[42px] h-[42px] rounded-[12px] flex items-center justify-center border border-white/[.22] p-[7px]" style="background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(6px)">
+				<img src="assets/prepbot-favicon.png" alt="prepbot" class="w-full h-full object-contain" />
+			</div>
+			<div>
+				<div class="text-[19px] font-extrabold tracking-[-.02em] leading-none">prepbot</div>
+				<div class="text-[11.5px] font-semibold opacity-70 mt-[3px]">JD-based mock interviews</div>
+			</div>
+		</div>
+
+		<div class="flex-1 flex flex-col justify-center relative max-w-[440px]">
+			<h1 class="text-[34px] font-extrabold tracking-[-.03em] leading-[1.2] m-0">Biến mỗi JD thành<br />một buổi phỏng vấn thật.</h1>
+			<p class="text-[15px] leading-[1.6] opacity-[.82] mt-[18px] mb-0">Dán mô tả công việc, AI tổng hợp kiến thức cần ôn và phỏng vấn bạn trực tiếp — kèm chấm điểm và đánh giá chi tiết.</p>
+
+			<!-- mini AI orb demo -->
+			<div class="flex items-center gap-4 mt-6 border border-white/[.16] rounded-[18px] px-[18px] py-4 max-w-[380px]" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px)">
+				<div class="relative w-[54px] h-[54px] flex-none flex items-center justify-center" style="animation: floaty 4s ease-in-out infinite">
+					<span class="absolute inset-0 rounded-full" style="background: radial-gradient(circle, #a5b4fc, transparent 70%); animation: ring 2.4s ease-out infinite"></span>
+					<div
+						class="w-10 h-10 rounded-full flex items-center justify-center"
+						style="background: conic-gradient(from 140deg, #a5b4fc, #818cf8, #6366f1, #a5b4fc); box-shadow: inset 0 1px 6px rgba(255, 255, 255, 0.4)"
+					>
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+							<path d="M19 10v1a7 7 0 0 1-14 0v-1" />
+							<path d="M12 18v4" />
+						</svg>
+					</div>
+				</div>
+				<div class="flex-1">
+					<div class="text-[12px] font-bold text-[#c7d0ff]">Interviewer AI</div>
+					<div class="text-[13px] font-semibold mt-[3px] leading-[1.4]">"Giải thích sự khác nhau giữa useMemo và useCallback?"</div>
+				</div>
+				<span class="flex items-end gap-[2.5px] h-5">
+					<span class="w-[3px] bg-[#a5b4fc] rounded-[2px]" style="animation: eq 0.9s ease-in-out infinite"></span>
+					<span class="w-[3px] bg-[#a5b4fc] rounded-[2px]" style="animation: eq 0.9s ease-in-out infinite 0.2s"></span>
+					<span class="w-[3px] bg-[#a5b4fc] rounded-[2px]" style="animation: eq 0.9s ease-in-out infinite 0.4s"></span>
+					<span class="w-[3px] bg-[#a5b4fc] rounded-[2px]" style="animation: eq 0.9s ease-in-out infinite 0.6s"></span>
+				</span>
+			</div>
+		</div>
+
+		<div class="flex gap-[24px] relative">
+			<div>
+				<div class="text-[22px] font-extrabold">12k+</div>
+				<div class="text-[11.5px] opacity-70 font-semibold">buổi phỏng vấn</div>
+			</div>
+			<div>
+				<div class="text-[22px] font-extrabold">4.8★</div>
+				<div class="text-[11.5px] opacity-70 font-semibold">đánh giá</div>
+			</div>
+			<div>
+				<div class="text-[22px] font-extrabold">98%</div>
+				<div class="text-[11.5px] opacity-70 font-semibold">tự tin hơn</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- RIGHT: form -->
+	<div class="flex items-center justify-center p-6 bg-[#f5f6fa] overflow-y-auto">
+		<form class="w-full max-w-[392px]" (ngSubmit)="submit()">
+			<div class="text-[13px] font-bold text-[#4f46e5] tracking-[.02em]">CHÀO MỪNG TRỞ LẠI</div>
+			<h2 class="mt-2 mb-0 text-[27px] font-extrabold tracking-[-.025em]">Đăng nhập</h2>
+			<p class="mt-2 mb-0 text-[14px] text-[#64748b]">Tiếp tục hành trình luyện phỏng vấn của bạn.</p>
+
+			<!-- social -->
+			<div class="flex gap-3 mt-[24px]">
+				<button
+					type="button"
+					(click)="social()"
+					class="flex-1 flex items-center justify-center gap-[9px] h-[46px] border border-[#e6eaf2] bg-white hover:bg-[#f7f8fc] hover:border-[#d5dbe6] rounded-[12px] font-bold text-[13.5px] text-[#334155] cursor-pointer transition-colors"
+					style="font-family: inherit"
+				>
+					<svg width="18" height="18" viewBox="0 0 24 24">
+						<path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-7.8Z" />
+						<path fill="#34A853" d="M12 23c2.9 0 5.4-1 7.2-2.6l-3.6-2.7c-1 .7-2.3 1.1-3.6 1.1-2.8 0-5.1-1.9-6-4.4H2.3v2.8A11 11 0 0 0 12 23Z" />
+						<path fill="#FBBC05" d="M6 14.3a6.6 6.6 0 0 1 0-4.2V7.3H2.3a11 11 0 0 0 0 9.9L6 14.3Z" />
+						<path fill="#EA4335" d="M12 5.5c1.6 0 3 .5 4.1 1.6l3.1-3.1A11 11 0 0 0 2.3 7.3L6 10.1c.9-2.6 3.2-4.6 6-4.6Z" />
+					</svg>
+					Google
+				</button>
+				<button
+					type="button"
+					(click)="social()"
+					class="flex-1 flex items-center justify-center gap-[9px] h-[46px] border border-[#e6eaf2] bg-white hover:bg-[#f7f8fc] hover:border-[#d5dbe6] rounded-[12px] font-bold text-[13.5px] text-[#334155] cursor-pointer transition-colors"
+					style="font-family: inherit"
+				>
+					<svg width="17" height="17" viewBox="0 0 24 24" fill="#111">
+						<path
+							d="M16.4 1.2c.1 1-.3 2-.9 2.8-.6.8-1.6 1.4-2.6 1.3-.1-1 .4-2 .9-2.7.6-.7 1.7-1.3 2.6-1.4ZM20 17.1c-.5 1.2-.8 1.7-1.5 2.8-1 1.5-2.3 3.3-4 3.3-1.5 0-1.9-1-4-1-2 0-2.5 1-4 1-1.6 0-2.9-1.6-3.8-3.1C.2 16.9-.5 11.9 1.6 9c1-1.4 2.5-2.3 4-2.3 1.5 0 2.5 1 3.8 1 1.2 0 2-1 3.8-1 1.3 0 2.7.7 3.7 2-3.2 1.8-2.7 6.4.1 8.4Z"
+						/>
+					</svg>
+					Apple
+				</button>
+			</div>
+
+			<div class="flex items-center gap-[14px] my-[22px]">
+				<div class="flex-1 h-px bg-[#e6eaf2]"></div>
+				<span class="text-[12px] text-[#a3adbe] font-semibold">hoặc email</span>
+				<div class="flex-1 h-px bg-[#e6eaf2]"></div>
+			</div>
+
+			<!-- fields -->
+			<div class="flex flex-col gap-[15px]">
+				<div>
+					<label class="text-[12.5px] font-bold text-[#475569]">Email</label>
+					<div class="relative mt-[7px]">
+						<svg
+							class="absolute left-[14px] top-1/2 -translate-y-1/2"
+							width="17"
+							height="17"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="#94a3b8"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<rect x="2" y="4" width="20" height="16" rx="2" />
+							<path d="m2 7 10 6 10-6" />
+						</svg>
+						<input
+							[(ngModel)]="email"
+							name="email"
+							type="email"
+							placeholder="your.mail@email.com"
+							class="w-full h-[46px] border border-[#e6eaf2] bg-white rounded-[12px] pl-9 pr-[14px] text-[14px] outline-none focus:border-[#4f46e5]"
+							style="font-family: inherit"
+						/>
+					</div>
+				</div>
+				<div>
+					<div class="flex justify-between items-center">
+						<label class="text-[12.5px] font-bold text-[#475569]">Mật khẩu</label>
+						<a href="#" (click)="$event.preventDefault()" class="text-[12px] font-bold text-[#4f46e5] no-underline">Quên mật khẩu?</a>
+					</div>
+					<div class="relative mt-[7px]">
+						<svg
+							class="absolute left-[14px] top-1/2 -translate-y-1/2"
+							width="17"
+							height="17"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="#94a3b8"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<rect x="3" y="11" width="18" height="11" rx="2" />
+							<path d="M7 11V7a5 5 0 0 1 10 0v4" />
+						</svg>
+						<input
+							[(ngModel)]="password"
+							name="password"
+							[type]="showPw() ? 'text' : 'password'"
+							placeholder="••••••••"
+							class="w-full h-[46px] border border-[#e6eaf2] bg-white rounded-[12px] pl-9 pr-6 text-[14px] outline-none focus:border-[#4f46e5]"
+							style="font-family: inherit"
+						/>
+						<button type="button" (click)="showPw.set(!showPw())" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 border-none bg-transparent flex items-center justify-center cursor-pointer">
+							<svg *ngIf="!showPw()" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" />
+								<circle cx="12" cy="12" r="3" />
+							</svg>
+							<svg *ngIf="showPw()" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="m2 2 20 20" />
+								<path d="M6.7 6.7A10.5 10.5 0 0 0 1 12s4 7 11 7a10 10 0 0 0 5.3-1.5M9.9 4.2A10.7 10.7 0 0 1 12 5c7 0 11 7 11 7a17 17 0 0 1-2.2 3M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+							</svg>
+						</button>
+					</div>
+				</div>
+
+				<label class="flex items-center gap-[9px] cursor-pointer text-[13px] text-[#475569] font-semibold mt-[2px]">
+					<input type="checkbox" [(ngModel)]="remember" name="remember" class="w-[17px] h-[17px] cursor-pointer" style="accent-color: #4f46e5" />
+					Ghi nhớ đăng nhập
+				</label>
+
+				<div *ngIf="error()" class="text-[12.5px] font-semibold text-[#e11d69] bg-[#fdeef2] border border-[#fbd5e2] rounded-[10px] px-[13px] py-[9px] -mb-1">
+					{{ error() }}
+				</div>
+
+				<button
+					type="submit"
+					[disabled]="loading()"
+					class="flex items-center justify-center gap-[9px] h-12 mt-1 text-white rounded-[13px] border-none font-extrabold text-[14.5px] cursor-pointer transition-colors disabled:cursor-default"
+					[style.background]="loading() ? '#818cf8' : '#4f46e5'"
+					style="font-family: inherit; box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3)"
+				>
+					<span *ngIf="loading()" class="w-4 h-4 rounded-full inline-block spin-slow" style="border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff"></span>
+					{{ loading() ? 'Đang đăng nhập…' : 'Đăng nhập' }}
+				</button>
+			</div>
+
+			<p class="text-center mt-[22px] mb-0 text-[13.5px] text-[#64748b]">Chưa có tài khoản? <a routerLink="/register" class="font-bold text-[#4f46e5] no-underline">Đăng ký miễn phí</a></p>
+		</form>
+	</div>
+</div>

@@ -1,6 +1,7 @@
 package com.jdinterview.service.tts;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -9,10 +10,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Fish Audio S2.1 (TTS). Free API (Fair Use) đến 24/07/2026 — sau đó cần đổi provider.
+ * Fish Audio S2.1 (TTS). Chỉ kích hoạt khi app.tts.provider = fishaudio.
  * Docs: https://docs.fish.audio  (endpoint POST /v1/tts trả audio bytes).
  */
 @Service
+@ConditionalOnProperty(name = "app.tts.provider", havingValue = "fishaudio")
 public class FishAudioTtsService implements TtsService {
 
     private final WebClient http;

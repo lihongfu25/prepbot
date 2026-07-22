@@ -1,0 +1,109 @@
+<main class="min-w-0 w-full flex flex-col">
+	<!-- topbar -->
+	<header class="h-[70px] flex-none flex items-center gap-4 px-6 bg-[#f5f6fa]/80 backdrop-blur-[8px] border-b border-[#e9edf5] sticky top-0 z-[5]">
+		<div>
+			<h1 class="m-0 text-[19px] font-extrabold tracking-[-.02em]">Phòng phỏng vấn</h1>
+			<div class="text-[12px] text-[#94a3b8] font-semibold mt-[1px]">Lịch sử & kết quả các buổi phỏng vấn với AI</div>
+		</div>
+		<div class="flex-1"></div>
+		<a
+			routerLink="/jds"
+			class="flex items-center gap-2 h-[42px] px-[18px] bg-[#4f46e5] hover:bg-[#4338ca] text-white rounded-[12px] no-underline font-bold text-[13.5px] shadow-[0_6px_16px_rgba(79,70,229,.28)] transition-colors"
+		>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
+			Phỏng vấn mới
+		</a>
+	</header>
+
+	<div class="px-6 pt-[24px] pb-6 flex flex-col gap-[22px]">
+		<!-- stats -->
+		<div class="grid grid-cols-4 gap-[18px]">
+			<div *ngFor="let s of stats()" class="bg-white border border-[#edf0f6] rounded-[18px] px-5 py-[18px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="text-[12.5px] text-[#94a3b8] font-bold">{{ s.label }}</div>
+				<div class="flex items-baseline gap-[6px] mt-2">
+					<span class="text-[26px] font-extrabold tracking-[-.03em]" [style.color]="s.color">{{ s.value }}</span>
+					<span class="text-[12.5px] font-bold text-[#94a3b8]">{{ s.unit }}</span>
+				</div>
+			</div>
+		</div>
+
+		<!-- tabs -->
+		<div class="flex gap-[9px]">
+			<button
+				*ngFor="let t of tabDefs"
+				(click)="tab.set(t.key)"
+				class="flex items-center gap-2 px-4 py-[9px] rounded-[11px] text-[13px] font-bold cursor-pointer border transition-colors"
+				[style.border-color]="tab() === t.key ? '#4f46e5' : '#e6eaf2'"
+				[style.background]="tab() === t.key ? '#4f46e5' : '#fff'"
+				[style.color]="tab() === t.key ? '#fff' : '#64748b'"
+				style="font-family: inherit"
+			>
+				{{ t.label }}
+				<span
+					class="text-[11px] font-extrabold px-2 py-[1px] rounded-[20px]"
+					[style.background]="tab() === t.key ? 'rgba(255,255,255,.22)' : '#f1f4f9'"
+					[style.color]="tab() === t.key ? '#fff' : '#94a3b8'"
+					>{{ t.count() }}</span
+				>
+			</button>
+		</div>
+
+		<!-- table -->
+		<section class="bg-white border border-[#edf0f6] rounded-[20px] overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+			<div
+				class="grid gap-4 px-[22px] py-[14px] border-b border-[#eef1f6] text-[11.5px] font-bold text-[#a3adbe] uppercase tracking-[.05em]"
+				style="grid-template-columns: 2.4fr 1fr 1fr 0.9fr 1.1fr 130px"
+			>
+				<div>Vị trí</div>
+				<div>Ngày</div>
+				<div>Thời lượng</div>
+				<div>Số câu</div>
+				<div>Điểm</div>
+				<div class="text-right">Trạng thái</div>
+			</div>
+			<div *ngIf="loading()">
+				<div *ngFor="let i of [1, 2, 3, 4, 5]" class="grid gap-4 px-[22px] py-4 border-b border-[#f2f4f9] items-center" style="grid-template-columns: 2.4fr 1fr 1fr 0.9fr 1.1fr 130px">
+					<div class="flex items-center gap-[13px]"><div class="skeleton w-11 h-11 rounded-[12px]"></div><div class="flex-1"><div class="skeleton h-3 w-40 mb-2"></div><div class="skeleton h-2.5 w-24"></div></div></div>
+					<div class="skeleton h-3 w-16"></div>
+					<div class="skeleton h-3 w-14"></div>
+					<div class="skeleton h-3 w-10"></div>
+					<div class="skeleton h-3 w-12"></div>
+					<div class="flex justify-end"><div class="skeleton h-9 w-24 rounded-[10px]"></div></div>
+				</div>
+			</div>
+			<div
+				*ngFor="let r of rows()"
+				class="grid gap-4 px-[22px] py-4 border-b border-[#f2f4f9] items-center transition-colors hover:bg-[#f9fafd]"
+				style="grid-template-columns: 2.4fr 1fr 1fr 0.9fr 1.1fr 130px"
+			>
+				<div class="flex items-center gap-[13px] min-w-0">
+					<div [style]="r.logoStyle">{{ r.logo }}</div>
+					<div class="min-w-0">
+						<div class="text-[14px] font-bold tracking-[-.01em] truncate">{{ r.title }}</div>
+						<div class="text-[11.5px] text-[#94a3b8] font-semibold">{{ r.company }}</div>
+					</div>
+				</div>
+				<div class="text-[13px] text-[#475569] font-semibold">{{ r.date }}</div>
+				<div class="text-[13px] text-[#475569] font-semibold">{{ r.duration }}</div>
+				<div class="text-[13px] text-[#475569] font-semibold">{{ r.questions }}</div>
+				<div>
+					<span [style]="r.scoreStyle">{{ r.scoreText }}</span>
+				</div>
+				<div class="flex justify-end">
+					<a
+						*ngIf="r.done"
+						[routerLink]="['/report', r.id]"
+						class="flex items-center gap-[6px] h-9 px-[14px] border border-[#dfe3f0] rounded-[10px] no-underline text-[#4f46e5] font-bold text-[12.5px] hover:bg-[#f5f6ff] hover:border-[#c7cdf7] transition-colors"
+						>Xem chi tiết</a
+					>
+					<a
+						*ngIf="r.pending"
+						[routerLink]="r.jdId ? ['/interview', r.jdId] : ['/jds']"
+						class="flex items-center gap-[6px] h-9 px-[14px] bg-[#eef0ff] hover:bg-[#e0e4ff] rounded-[10px] no-underline text-[#4f46e5] font-bold text-[12.5px] transition-colors"
+						>Vào phòng →</a
+					>
+				</div>
+			</div>
+		</section>
+	</div>
+</main>

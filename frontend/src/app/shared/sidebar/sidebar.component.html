@@ -1,0 +1,53 @@
+<aside class="w-64 flex-none h-screen sticky top-0 bg-white border-r border-[#e9edf5] flex flex-col box-border" style="font-family: 'Plus Jakarta Sans', sans-serif">
+	<!-- brand -->
+	<div class="px-5 pt-[22px] pb-[18px] flex items-center">
+		<img src="assets/images/prepbot-logo.png" alt="prepbot — JD-based mock interviews" class="h-9 w-auto" />
+	</div>
+
+	<!-- nav -->
+	<div class="px-3 pt-[6px]">
+		<div class="text-[10.5px] font-bold text-[#a3adbe] tracking-[.08em] uppercase px-3 pt-[14px] pb-2">Chính</div>
+		<nav class="flex flex-col gap-[3px]">
+			<a
+				*ngFor="let it of items"
+				[routerLink]="it.link"
+				class="flex items-center gap-3 px-3 py-[10px] rounded-[11px] no-underline text-[13.5px] transition-all"
+				[style.font-weight]="it.key === active() ? 700 : 600"
+				[style.color]="it.key === active() ? '#4f46e5' : '#64748b'"
+				[style.background]="it.key === active() ? '#eef0ff' : 'transparent'"
+			>
+				<span class="flex items-center justify-center" [style.color]="it.key === active() ? '#4f46e5' : '#94a3b8'" [innerHTML]="it.icon"></span>
+				<span class="flex-1">{{ it.label }}</span>
+				<span
+					*ngIf="badgeFor(it.key)"
+					class="text-[11px] font-bold px-2 py-[2px] rounded-[20px]"
+					[style.background]="it.key === active() ? '#dbe0ff' : '#f1f4f9'"
+					[style.color]="it.key === active() ? '#4f46e5' : '#94a3b8'"
+					>{{ badgeFor(it.key) }}</span
+				>
+			</a>
+		</nav>
+	</div>
+
+	<!-- footer -->
+	<div class="mt-auto px-4 pt-4 pb-5">
+		<div class="flex items-center gap-[11px] mt-4 px-[6px] py-2">
+			<div class="w-[38px] h-[38px] rounded-[11px] bg-[#dbe4ff] text-[#3730a3] flex items-center justify-center font-bold text-[14px] flex-none">{{ initials() }}</div>
+			<div class="flex-1 min-w-0">
+				<div class="text-[13px] font-bold text-[#0f172a] truncate">{{ user()?.name || 'Người dùng' }}</div>
+				<div class="text-[11px] text-[#94a3b8] truncate">{{ user()?.email || '' }}</div>
+			</div>
+			<button
+				(click)="logout()"
+				title="Đăng xuất"
+				class="w-8 h-8 rounded-[9px] border border-[#eef0fb] bg-white hover:bg-[#fdeef2] hover:border-[#fbd5e2] flex items-center justify-center cursor-pointer transition-colors"
+			>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e11d69" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+					<polyline points="16 17 21 12 16 7" />
+					<line x1="21" y1="12" x2="9" y2="12" />
+				</svg>
+			</button>
+		</div>
+	</div>
+</aside>

@@ -1,260 +1,323 @@
-import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzStatisticModule } from 'ng-zorro-antd/statistic';
-import { NzTimelineModule } from 'ng-zorro-antd/timeline';
-import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzProgressModule } from 'ng-zorro-antd/progress';
-import { NzMessageService } from 'ng-zorro-antd/message';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { ToastService } from '../../core/services/toast.service';
 
 import { InterviewApiService } from '../../core/services/interview-api.service';
 import { SessionStateService } from '../../core/services/session-state.service';
 import { SpeechService } from '../../core/services/speech.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Turn } from '../../core/models/interview.models';
 
-type Phase = 'preparing' | 'ai-speaking' | 'awaiting' | 'listening' | 'scoring';
+type Phase = 'preparing' | 'ai-speaking' | 'awaiting' | 'recording' | 'transcribing' | 'scoring';
 
 @Component({
-  selector: 'app-interview-room',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, NzButtonModule, NzStatisticModule,
-    NzTimelineModule, NzInputModule, NzProgressModule,
-  ],
-  template: `
-    <div class="grid lg:grid-cols-5 gap-5">
-      <!-- transcript -->
-      <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col" style="height:72vh">
-        <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <h2 class="font-bold">📝 Transcript</h2>
-          <span class="text-xs text-slate-400">Câu hỏi: {{ qIndex() }}</span>
-        </div>
-        <div class="flex-1 overflow-y-auto p-5 space-y-4" #scroll>
-          <div *ngFor="let t of history()" class="flex" [class.justify-end]="t.role === 'user'">
-            <div class="max-w-[85%] border rounded-2xl px-4 py-2.5 fade-in"
-              [ngClass]="t.role === 'ai'
-                ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-100 dark:border-indigo-900'
-                : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-100 dark:border-emerald-900'">
-              <div class="text-[10px] font-semibold uppercase tracking-wide mb-0.5"
-                [ngClass]="t.role === 'ai' ? 'text-indigo-500' : 'text-emerald-600'">
-                {{ t.role === 'ai' ? '🤖 Interviewer' : '🙋 Bạn' }}
-              </div>
-              <div class="text-sm leading-relaxed whitespace-pre-wrap">{{ t.text }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- controls -->
-      <div class="lg:col-span-2 space-y-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm text-center">
-          <div class="text-xs text-slate-400 mb-1">Thời gian còn lại</div>
-          <div class="text-4xl font-bold tabular-nums" [class.text-rose-500]="timeLeftMs() <= 30000">{{ clock() }}</div>
-          <nz-progress [nzPercent]="timePct()" [nzShowInfo]="false" nzStrokeColor="#6366f1" class="mt-2 block"></nz-progress>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-          <div class="text-center py-2">
-            <div class="text-3xl mb-2">{{ phaseIcon() }}</div>
-            <div class="text-sm font-medium text-slate-500">{{ phaseText() }}</div>
-            <div *ngIf="phase() === 'ai-speaking' || phase() === 'listening'" class="flex justify-center mt-3 text-indigo-500">
-              <div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-            </div>
-          </div>
-
-          <div *ngIf="phase() === 'listening'" class="text-sm text-slate-400 italic bg-slate-50 dark:bg-slate-800 rounded-lg p-3 min-h-[44px]">
-            {{ speech.partial() || '...' }}
-          </div>
-
-          <textarea *ngIf="!speech.sttSupported && phase() === 'awaiting'" nz-input rows="3"
-            [(ngModel)]="manualAnswer" placeholder="Gõ câu trả lời..." class="mt-3"></textarea>
-
-          <div class="flex items-center gap-2 mt-4">
-            <button nz-button nzDanger nzType="primary" nzBlock nzSize="large"
-              [disabled]="phase() !== 'awaiting' && phase() !== 'listening'"
-              [class.mic-pulse]="phase() === 'listening'"
-              (click)="onMic()">
-              🎤 {{ phase() === 'listening' ? 'Đang nghe... (nhấn để dừng)' : 'Nhấn để trả lời' }}
-            </button>
-            <button *ngIf="!speech.sttSupported" nz-button nzType="primary" nzSize="large"
-              [disabled]="phase() !== 'awaiting'" (click)="sendManual()">Gửi ✓</button>
-          </div>
-
-          <div class="flex items-center gap-2 mt-2">
-            <button nz-button nzBlock (click)="replay()" [disabled]="!lastQuestion">🔊 Nghe lại</button>
-            <button nz-button nzBlock (click)="skip()" [disabled]="phase() !== 'awaiting'">⏭ Bỏ qua</button>
-          </div>
-        </div>
-
-        <button nz-button nzBlock nzSize="large" (click)="end('Bạn đã kết thúc phỏng vấn.')"
-          class="!bg-slate-800 !text-white !border-slate-800">⏹ Kết thúc & Chấm điểm</button>
-        <p class="text-[11px] text-center text-slate-400">Phỏng vấn tự kết thúc khi hết giờ.</p>
-      </div>
-    </div>
-  `,
+	selector: 'app-interview-room',
+	standalone: true,
+	imports: [CommonModule, FormsModule, RouterModule],
+	templateUrl: './interview-room.component.html',
 })
 export class InterviewRoomComponent implements OnInit, OnDestroy {
-  private api = inject(InterviewApiService);
-  private state = inject(SessionStateService);
-  private router = inject(Router);
-  private msg = inject(NzMessageService);
-  speech = inject(SpeechService);
+	private api = inject(InterviewApiService);
+	private state = inject(SessionStateService);
+	private router = inject(Router);
+	private msg = inject(ToastService);
+	private route = inject(ActivatedRoute);
+	private destroyRef = inject(DestroyRef);
+	speech = inject(SpeechService);
+	initials = inject(AuthService).initials;
 
-  history = this.state.history;
-  qIndex = signal(0);
-  phase = signal<Phase>('preparing');
-  lastQuestion = '';
-  manualAnswer = '';
+	/** true khi buổi phỏng vấn hoàn tất và điều hướng sang /report (report cần đọc state in-memory). */
+	private completed = false;
 
-  private maxQuestions = 10;
-  private endsAt = 0;
-  private totalMs = 0;
-  timeLeftMs = signal(0);
-  private timer: any = null;
+	history = this.state.history;
+	qIndex = signal(0);
+	phase = signal<Phase>('preparing');
+	lastQuestion = '';
+	manualAnswer = '';
+	camOn = signal(true);
 
-  clock = computed(() => {
-    const ms = this.timeLeftMs();
-    const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
-    return `${m}:${String(s).padStart(2, '0')}`;
-  });
-  timePct = computed(() => (this.totalMs ? Math.round((this.timeLeftMs() / this.totalMs) * 100) : 0));
+	maxQuestions = 10;
+	private endsAt = 0;
+	private totalMs = 0;
+	timeLeftMs = signal(0);
+	private timer: any = null;
 
-  phaseIcon = computed(() => ({ preparing: '🤖', 'ai-speaking': '🤖', awaiting: '🎤', listening: '🎙️', scoring: '⏳' }[this.phase()]));
-  phaseText = computed(() => ({
-    preparing: 'Đang chuẩn bị câu hỏi...', 'ai-speaking': 'AI đang nói...',
-    awaiting: 'Đến lượt bạn trả lời', listening: 'Đang ghi âm câu trả lời', scoring: 'Đang chấm điểm...',
-  }[this.phase()]));
+	clock = computed(() => {
+		const ms = this.timeLeftMs();
+		const m = Math.floor(ms / 60000),
+			s = Math.floor((ms % 60000) / 1000);
+		return `${m}:${String(s).padStart(2, '0')}`;
+	});
 
-  ngOnInit() {
-    const cfg = this.state.config();
-    if (!cfg) { this.router.navigate(['/jd']); return; }
-    this.maxQuestions = cfg.durationMin <= 15 ? 8 : cfg.durationMin <= 20 ? 10 : 14;
-    this.startTimer(cfg.durationMin);
-    this.askNext(true);
-  }
+	orbActive = computed(() => this.phase() === 'preparing' || this.phase() === 'ai-speaking');
+	isRecording = computed(() => this.phase() === 'recording');
 
-  ngOnDestroy() {
-    clearInterval(this.timer);
-    this.speech.stopAudio();
-    this.speech.stopListening();
-  }
+	question = computed(() => this.lastQuestion || 'Đang chuẩn bị câu hỏi đầu tiên…');
 
-  private startTimer(min: number) {
-    this.totalMs = min * 60000;
-    this.endsAt = Date.now() + this.totalMs;
-    this.timeLeftMs.set(this.totalMs);
-    this.timer = setInterval(() => {
-      const left = Math.max(0, this.endsAt - Date.now());
-      this.timeLeftMs.set(left);
-      if (left <= 0) { clearInterval(this.timer); this.end('⏰ Hết giờ!'); }
-    }, 250);
-  }
+	private cfg = computed(() => this.state.config());
+	jdTitle = computed(() => this.cfg()?.role || 'Buổi phỏng vấn');
+	jdSubtitle = computed(() => `${this.cfg()?.level || ''} • Phỏng vấn với AI`.replace(/^ • /, ''));
+	jdLogo = computed(() => (this.cfg()?.role || 'AI').trim().charAt(0).toUpperCase() || 'A');
 
-  private async askNext(first = false) {
-    if (this.qIndex() >= this.maxQuestions) { this.end('Đã hỏi đủ số câu.'); return; }
-    this.phase.set('preparing');
-    const cfg = this.state.config()!;
-    this.api.nextQuestion({
-      jd: cfg.jd, role: cfg.role, level: cfg.level, interviewType: cfg.interviewType,
-      first, history: this.history(),
-    }).subscribe({
-      next: async (r) => {
-        const q = r.question;
-        this.qIndex.update((n) => n + 1);
-        this.lastQuestion = q;
-        this.state.addTurn({ role: 'ai', text: q });
-        this.scrollDown();
-        await this.speak(q);
-        this.phase.set('awaiting');
-      },
-      error: (e) => { this.msg.error('Lỗi tạo câu hỏi: ' + errMsg(e)); this.phase.set('awaiting'); },
-    });
-  }
+	phaseTag = computed(
+		() =>
+			({
+				preparing: 'Đang chuẩn bị câu hỏi…',
+				'ai-speaking': 'AI đang hỏi',
+				awaiting: 'Đến lượt bạn trả lời',
+				recording: 'Đang lắng nghe câu trả lời của bạn',
+				transcribing: 'AI đang xử lý câu trả lời…',
+				scoring: 'Đang chấm điểm…',
+			})[this.phase()],
+	);
+	phaseTagStyle = computed(() => {
+		const p = this.phase();
+		const [bg, c] =
+			p === 'recording'
+				? ['rgba(52,211,153,.14)', '#34d399']
+				: p === 'transcribing'
+					? ['rgba(251,191,36,.14)', '#fbbf24']
+					: ['rgba(129,140,248,.16)', '#a5b4fc'];
+		return `background:${bg};color:${c};`;
+	});
 
-  private async speak(text: string) {
-    this.phase.set('ai-speaking');
-    try {
-      const blob = await firstValue(this.api.tts(text));
-      if (blob && blob.size > 0) await this.speech.speakBlob(blob);
-      else await this.speech.speakBrowser(text);
-    } catch {
-      await this.speech.speakBrowser(text);
-    }
-  }
+	ngOnInit() {
+		// Bắt đầu buổi mới -> xoá sạch lịch sử/điểm của buổi phỏng vấn trước.
+		this.state.resetConversation();
+		this.state.jdId.set(null);
 
-  onMic() {
-    if (!this.speech.sttSupported) return;
-    if (this.phase() === 'awaiting') {
-      this.speech.startListening();
-      this.phase.set('listening');
-    } else if (this.phase() === 'listening') {
-      const text = this.speech.stopListening();
-      this.submit(text);
-    }
-  }
+		const id = this.route.snapshot.paramMap.get('id') || '';
+		if (!id) {
+			this.msg.warning('Không xác định được JD để phỏng vấn.');
+			this.router.navigate(['/jds']);
+			return;
+		}
+		// Lấy nội dung JD từ backend rồi khởi tạo buổi phỏng vấn.
+		this.api.jd(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+			next: (jd) => {
+				this.state.jdId.set(id);
+				this.state.setConfig({
+					jd: jd.body,
+					role: jd.role || jd.title,
+					level: jd.level,
+					interviewType: 'mixed',
+					durationMin: 20,
+				});
+				const cfg = this.state.config()!;
+				this.maxQuestions = cfg.durationMin <= 15 ? 8 : cfg.durationMin <= 20 ? 10 : 14;
+				this.startTimer(cfg.durationMin);
+				this.askNext(true);
+			},
+			error: (e) => {
+				this.msg.error('Không tải được JD: ' + errMsg(e));
+				this.router.navigate(['/jds']);
+			},
+		});
+	}
 
-  sendManual() { this.submit(this.manualAnswer.trim()); this.manualAnswer = ''; }
+	ngOnDestroy() {
+		clearInterval(this.timer);
+		this.speech.stopAudio();
+		this.speech.cancelRecording();
+		// Rời phòng giữa chừng (không hoàn tất) -> dọn lịch sử để lần sau vào không thấy dữ liệu cũ.
+		// Nếu hoàn tất (đi sang /report) thì giữ lại vì report đọc state in-memory.
+		if (!this.completed) {
+			this.state.resetConversation();
+			this.state.jdId.set(null);
+		}
+	}
 
-  private submit(text: string) {
-    if (!text) { this.msg.warning('Chưa nhận được câu trả lời.'); this.phase.set('awaiting'); return; }
-    this.state.addTurn({ role: 'user', text });
-    this.scrollDown();
-    this.askNext(false);
-  }
+	private startTimer(min: number) {
+		this.totalMs = min * 60000;
+		this.endsAt = Date.now() + this.totalMs;
+		this.timeLeftMs.set(this.totalMs);
+		this.timer = setInterval(() => {
+			const left = Math.max(0, this.endsAt - Date.now());
+			this.timeLeftMs.set(left);
+			if (left <= 0) {
+				clearInterval(this.timer);
+				this.end('⏰ Hết giờ!');
+			}
+		}, 250);
+	}
 
-  replay() { if (this.lastQuestion) this.speak(this.lastQuestion); }
+	private async askNext(first = false) {
+		if (this.qIndex() >= this.maxQuestions) {
+			this.end('Đã hỏi đủ số câu.');
+			return;
+		}
+		this.phase.set('preparing');
+		const cfg = this.state.config()!;
+		this.api
+			.nextQuestion({
+				jd: cfg.jd,
+				role: cfg.role,
+				level: cfg.level,
+				interviewType: cfg.interviewType,
+				first,
+				history: this.history(),
+			})
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: async (r) => {
+					const q = r.question;
+					this.qIndex.update((n) => n + 1);
+					this.lastQuestion = q;
+					this.state.addTurn({ role: 'ai', text: q });
+					this.scrollDown();
+					await this.speak(q);
+					this.phase.set('awaiting');
+				},
+				error: (e) => {
+					this.msg.error('Lỗi tạo câu hỏi: ' + errMsg(e));
+					this.phase.set('awaiting');
+				},
+			});
+	}
 
-  skip() {
-    this.state.addTurn({ role: 'user', text: '(Bỏ qua câu hỏi)' });
-    this.askNext(false);
-  }
+	private async speak(text: string) {
+		this.phase.set('ai-speaking');
+		try {
+			const blob: Blob | undefined = await firstValue(this.api.tts(text));
+			if (blob && blob.size > 0) await this.speech.speakBlob(blob);
+			else await this.speech.speakBrowser(text);
+		} catch {
+			await this.speech.speakBrowser(text);
+		}
+	}
 
-  async end(reason: string) {
-    if (this.phase() === 'scoring') return;
-    clearInterval(this.timer);
-    this.speech.stopAudio();
-    if (this.phase() === 'listening') {
-      const t = this.speech.stopListening();
-      if (t) this.state.addTurn({ role: 'user', text: t });
-    }
-    const pairs = this.state.qaPairs();
-    if (pairs.length === 0) { this.msg.warning('Chưa có câu trả lời để chấm điểm.'); this.router.navigate(['/jd']); return; }
+	async onMic() {
+		if (!this.speech.recordingSupported) return;
+		const p = this.phase();
+		if (p === 'awaiting') {
+			try {
+				await this.speech.startRecording();
+				this.phase.set('recording');
+			} catch (e) {
+				this.msg.error('Không truy cập được micro: ' + errMsg(e));
+				this.phase.set('awaiting');
+			}
+		} else if (p === 'recording') {
+			// dừng -> GỬI 1 CALL: BE vừa transcribe câu trả lời vừa sinh câu hỏi mới
+			this.phase.set('transcribing');
+			const rec = await this.speech.stopRecording();
+			if (!rec) { this.msg.warning('Không ghi được âm thanh.'); this.phase.set('awaiting'); return; }
 
-    this.phase.set('scoring');
-    const cfg = this.state.config()!;
-    this.api.score({ role: cfg.role, level: cfg.level, qa: pairs }).subscribe({
-      next: (s) => {
-        this.state.score.set(s);
-        // lưu lịch sử (không chặn điều hướng nếu lỗi DB)
-        this.api.saveSession({ role: cfg.role, level: cfg.level, interviewType: cfg.interviewType, qa: pairs, score: s })
-          .subscribe({ error: () => {} });
-        this.router.navigate(['/report']);
-      },
-      error: (e) => { this.msg.error('Lỗi chấm điểm: ' + errMsg(e)); this.phase.set('awaiting'); },
-    });
-  }
+			const cfg = this.state.config()!;
+			const expectQuestion = this.qIndex() < this.maxQuestions;
+			this.api.turn(rec.blob, rec.mime, {
+				jd: cfg.jd, role: cfg.role, level: cfg.level, interviewType: cfg.interviewType,
+				history: this.history(), expectQuestion,
+			}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+				next: async (r) => {
+					// render câu trả lời vừa rồi vào bản ghi trực tiếp
+					this.state.addTurn({ role: 'user', text: (r.answer || '').trim() || '(không nghe rõ)' });
+					this.scrollDown();
 
-  private scrollDown() {
-    setTimeout(() => {
-      const el = document.querySelector('[style*="72vh"] .overflow-y-auto') as HTMLElement | null;
-      if (el) el.scrollTop = el.scrollHeight;
-    }, 50);
-  }
+					if (!expectQuestion || !r.question) {
+						this.end('Đã hỏi đủ số câu.');
+						return;
+					}
+					// render + đọc câu hỏi mới
+					this.qIndex.update((n) => n + 1);
+					this.lastQuestion = r.question;
+					this.state.addTurn({ role: 'ai', text: r.question });
+					this.scrollDown();
+					await this.speak(r.question);
+					this.phase.set('awaiting');
+				},
+				error: (e) => { this.msg.error('Lỗi xử lý câu trả lời: ' + errMsg(e)); this.phase.set('awaiting'); },
+			});
+		}
+	}
+
+	sendManual() {
+		this.submit(this.manualAnswer.trim());
+		this.manualAnswer = '';
+	}
+
+	private submit(text: string) {
+		if (!text) {
+			this.msg.warning('Chưa nhận được câu trả lời.');
+			this.phase.set('awaiting');
+			return;
+		}
+		this.state.addTurn({ role: 'user', text });
+		this.scrollDown();
+		this.askNext(false);
+	}
+
+	replay() {
+		if (this.lastQuestion) this.speak(this.lastQuestion);
+	}
+
+	skip() {
+		this.state.addTurn({ role: 'user', text: '(Bỏ qua câu hỏi)' });
+		this.askNext(false);
+	}
+
+	async end(reason: string) {
+		if (this.phase() === 'scoring') return;
+		clearInterval(this.timer);
+		this.speech.stopAudio();
+		if (this.phase() === 'recording') {
+			this.speech.cancelRecording(); // bỏ đoạn đang ghi dở
+		} else if (this.manualAnswer.trim()) {
+			// còn câu trả lời gõ tay chưa gửi -> tính luôn vào kết quả
+			this.state.addTurn({ role: 'user', text: this.manualAnswer.trim() });
+			this.manualAnswer = '';
+		}
+		const pairs = this.state.qaPairs();
+		if (pairs.length === 0) {
+			this.msg.warning('Chưa có câu trả lời để chấm điểm.');
+			this.router.navigate(['/jds']);
+			return;
+		}
+
+		this.phase.set('scoring');
+		const cfg = this.state.config()!;
+		this.api.score({ role: cfg.role, level: cfg.level, qa: pairs }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+			next: (s) => {
+				this.state.score.set(s);
+				// lưu lịch sử (không chặn điều hướng nếu lỗi DB)
+				this.api.saveSession({ jdId: this.state.jdId() ?? undefined, role: cfg.role, level: cfg.level, interviewType: cfg.interviewType, title: cfg.role, durationMin: cfg.durationMin, qa: pairs, score: s }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
+				this.completed = true;   // giữ state cho /report; ngOnDestroy sẽ không xoá
+				this.router.navigate(['/report']);
+			},
+			error: (e) => {
+				this.msg.error('Lỗi chấm điểm: ' + errMsg(e));
+				this.phase.set('awaiting');
+			},
+		});
+	}
+
+	private scrollDown() {
+		setTimeout(() => {
+			const el = document.querySelector('.transcript-scroll') as HTMLElement | null;
+			if (el) el.scrollTop = el.scrollHeight;
+		}, 50);
+	}
 }
 
 function firstValue<T>(obs: { subscribe: Function }): Promise<T> {
-  return new Promise((resolve, reject) => {
-    let done = false;
-    (obs as any).subscribe({
-      next: (v: T) => { done = true; resolve(v); },
-      error: (e: any) => reject(e),
-      complete: () => { if (!done) resolve(undefined as any); },
-    });
-  });
+	return new Promise((resolve, reject) => {
+		let done = false;
+		(obs as any).subscribe({
+			next: (v: T) => {
+				done = true;
+				resolve(v);
+			},
+			error: (e: any) => reject(e),
+			complete: () => {
+				if (!done) resolve(undefined as any);
+			},
+		});
+	});
 }
 
 function errMsg(e: any): string {
-  return e?.error?.error || e?.error?.message || e?.message || 'Không xác định';
+	return e?.error?.error || e?.error?.message || e?.message || 'Không xác định';
 }

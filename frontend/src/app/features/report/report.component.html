@@ -1,0 +1,212 @@
+<main class="min-w-0 w-full flex flex-col">
+	<!-- topbar -->
+	<header class="h-[70px] flex-none flex items-center gap-[14px] px-6 bg-[#f5f6fa]/80 backdrop-blur-[8px] border-b border-[#e9edf5] sticky top-0 z-[5]">
+		<a routerLink="/interviews" class="w-[38px] h-[38px] rounded-[11px] border border-[#e6eaf2] bg-white hover:bg-[#f5f6ff] flex items-center justify-center no-underline transition-colors">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+		</a>
+		<div class="flex items-center gap-3">
+			<div class="w-10 h-10 rounded-[11px] bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center font-extrabold text-[15px]">{{ jdLogo() }}</div>
+			<div>
+				<h1 class="m-0 text-[17px] font-extrabold tracking-[-.02em]">Kết quả — {{ jdTitle() }}</h1>
+				<div class="text-[12px] text-[#94a3b8] font-semibold">{{ jdSubtitle() }}</div>
+			</div>
+		</div>
+		<div class="flex-1"></div>
+		<a
+			routerLink="/room"
+			(click)="retry($event)"
+			class="flex items-center gap-2 h-[42px] px-4 border border-[#dfe3f0] bg-white hover:bg-[#f5f6ff] text-[#4f46e5] rounded-[12px] no-underline font-bold text-[13px] transition-colors"
+		>
+			<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+				<path d="M3 3v5h5" />
+			</svg>
+			Phỏng vấn lại
+		</a>
+	</header>
+
+	<!-- loading skeleton -->
+	<div *ngIf="loading()" class="px-6 pt-6 pb-6 grid gap-[24px] items-start" style="grid-template-columns: 1fr 320px">
+		<div class="flex flex-col gap-5 min-w-0">
+			<section class="bg-white border border-[#edf0f6] rounded-[22px] p-[24px] grid gap-6 items-center" style="grid-template-columns: auto 1fr">
+				<div class="skeleton w-[132px] h-[132px] rounded-full"></div>
+				<div>
+					<div class="skeleton h-3 w-40"></div>
+					<div class="skeleton h-4 w-full mt-3"></div>
+					<div class="skeleton h-4 w-3/4 mt-2"></div>
+					<div class="flex gap-[10px] mt-4"><div class="skeleton h-14 w-24 rounded-[12px]"></div><div class="skeleton h-14 w-24 rounded-[12px]"></div><div class="skeleton h-14 w-24 rounded-[12px]"></div></div>
+				</div>
+			</section>
+			<div class="grid gap-5 items-stretch" style="grid-template-columns: 300px 1fr">
+				<div class="skeleton h-[240px] rounded-[20px]"></div>
+				<div class="skeleton h-[240px] rounded-[20px]"></div>
+			</div>
+			<div class="skeleton h-[200px] rounded-[20px]"></div>
+		</div>
+		<div class="flex flex-col gap-[18px]">
+			<div class="skeleton h-[160px] rounded-[20px]"></div>
+			<div class="skeleton h-[220px] rounded-[20px]"></div>
+		</div>
+	</div>
+
+	<!-- with score -->
+	<div *ngIf="!loading() && score() as s" class="px-6 pt-6 pb-6 grid gap-[24px] items-start" style="grid-template-columns: 1fr 320px">
+		<!-- main -->
+		<div class="flex flex-col gap-5 min-w-0">
+			<!-- hero -->
+			<section class="bg-white border border-[#edf0f6] rounded-[22px] p-[24px] shadow-[0_1px_2px_rgba(16,24,40,.03)] grid gap-6 items-center" style="grid-template-columns: auto 1fr">
+				<div class="flex flex-col items-center gap-[10px]">
+					<div class="relative w-[132px] h-[132px]">
+						<svg width="132" height="132" viewBox="0 0 132 132" style="transform: rotate(-90deg)">
+							<circle cx="66" cy="66" r="58" fill="none" stroke="#eef1f6" stroke-width="12" />
+							<circle cx="66" cy="66" r="58" fill="none" [attr.stroke]="ringColor()" stroke-width="12" stroke-linecap="round" [attr.stroke-dasharray]="ringDash()" />
+						</svg>
+						<div class="absolute inset-0 flex flex-col items-center justify-center">
+							<span class="text-[34px] font-extrabold tracking-[-.03em] leading-none">{{ s.overall }}</span>
+							<span class="text-[12px] font-bold text-[#94a3b8]">/ 100</span>
+						</div>
+					</div>
+					<span class="text-[12.5px] font-extrabold px-[14px] py-[5px] rounded-[20px]" [style]="verdictBadge()">{{ verdict() }}</span>
+				</div>
+				<div>
+					<div class="text-[13px] font-extrabold text-[#4f46e5] tracking-[.02em] uppercase">Đánh giá tổng quan</div>
+					<p class="mt-3 mb-0 text-[14.5px] leading-[1.65] text-[#334155]">{{ s.overallComment }}</p>
+					<div class="flex gap-[10px] mt-4 flex-wrap">
+						<div *ngFor="let m of heroStats()" class="bg-[#f7f8fc] border border-[#edf0f6] rounded-[12px] px-4 py-[10px]">
+							<div class="text-[18px] font-extrabold" [style.color]="m.color">{{ m.value }}</div>
+							<div class="text-[11px] text-[#94a3b8] font-semibold">{{ m.label }}</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- radar + criteria -->
+			<div class="grid gap-5 items-stretch" style="grid-template-columns: 300px 1fr">
+				<section class="bg-white border border-[#edf0f6] rounded-[20px] p-5 shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+					<div class="text-[14px] font-extrabold tracking-[-.01em]">Phổ kỹ năng</div>
+					<div class="flex justify-center mt-2" [innerHTML]="radar()"></div>
+				</section>
+
+				<section class="bg-white border border-[#edf0f6] rounded-[20px] p-[22px] shadow-[0_1px_2px_rgba(16,24,40,.03)] flex flex-col gap-4">
+					<div class="text-[13.5px] font-extrabold tracking-[-.01em]">Đánh giá theo tiêu chí (trọng số)</div>
+					<div *ngFor="let c of s.criteria">
+						<div class="flex justify-between text-[12.5px] mb-[6px]">
+							<span class="font-bold"
+								>{{ label(c.key) }} <span class="text-[#94a3b8] font-semibold">· {{ weight(c.key) }}%</span></span
+							>
+							<span class="font-extrabold" [style.color]="barColor(c.score)">{{ c.score }}</span>
+						</div>
+						<div class="h-[7px] rounded-[20px] bg-[#eef1f6] overflow-hidden">
+							<div class="h-full rounded-[20px]" [style.width.%]="c.score" [style.background]="barColor(c.score)"></div>
+						</div>
+						<p *ngIf="c.comment" class="text-[12px] text-[#94a3b8] leading-[1.45] mt-[6px]">{{ c.comment }}</p>
+					</div>
+				</section>
+			</div>
+
+			<!-- per question -->
+			<section class="bg-white border border-[#edf0f6] rounded-[20px] p-2 shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="px-4 pt-4 pb-2 text-[15px] font-extrabold tracking-[-.02em]">Đánh giá từng câu hỏi</div>
+				<div *ngFor="let q of questions(); let i = index" class="border-t border-[#f2f4f9]">
+					<div (click)="toggleQ(i)" class="flex items-center gap-[14px] p-4 cursor-pointer hover:bg-[#fafbfe] transition-colors">
+						<div [style]="scoreStyle(q.score)">{{ q.score }}</div>
+						<div class="flex-1 min-w-0">
+							<div class="text-[11px] font-bold text-[#a3adbe]">Câu {{ q.num }}</div>
+							<div class="text-[13.5px] font-bold tracking-[-.01em] mt-[2px] truncate w-full">{{ q.text }}</div>
+						</div>
+						<span class="flex transition-transform duration-200" [style.transform]="openQ() === i ? 'rotate(180deg)' : 'rotate(0)'">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+						</span>
+					</div>
+					<div *ngIf="openQ() === i" class="pt-[2px] pb-5 pr-4 pl-[24px] flex flex-col gap-[14px]">
+						<div class="bg-[#f7f8fc] border border-[#edf0f6] rounded-[13px] px-4 py-[14px]">
+							<div class="text-[11px] font-extrabold text-[#94a3b8] uppercase tracking-[.05em]">Câu trả lời của bạn</div>
+							<p class="mt-[7px] mb-0 text-[13px] leading-[1.6] text-[#334155] whitespace-pre-wrap">{{ q.answer || '(Không có câu trả lời)' }}</p>
+						</div>
+						<div class="border-l-[3px] border-[#4f46e5] pl-[14px]">
+							<div class="text-[11px] font-extrabold text-[#4f46e5] uppercase tracking-[.05em]">Nhận xét của AI</div>
+							<p class="mt-[7px] mb-0 text-[13px] leading-[1.6] text-[#334155]">{{ q.feedback }}</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- transcript -->
+			<section class="bg-white border border-[#edf0f6] rounded-[20px] shadow-[0_1px_2px_rgba(16,24,40,.03)] overflow-hidden">
+				<div (click)="transcriptOpen.set(!transcriptOpen())" class="flex items-center gap-[10px] px-[22px] py-[18px] cursor-pointer hover:bg-[#fafbfe] transition-colors">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+						<path d="M8 9h8M8 13h5" />
+					</svg>
+					<span class="text-[15px] font-extrabold tracking-[-.02em] flex-1">Bản ghi đầy đủ</span>
+					<span class="text-[12px] text-[#94a3b8] font-semibold">{{ history().length }} lượt</span>
+					<span class="flex transition-transform duration-200" [style.transform]="transcriptOpen() ? 'rotate(180deg)' : 'rotate(0)'">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+					</span>
+				</div>
+				<div *ngIf="transcriptOpen()" class="pt-1 pb-[22px] px-[22px] flex flex-col gap-4 border-t border-[#f2f4f9]">
+					<div *ngFor="let m of history()" class="flex gap-3 items-start">
+						<div
+							class="w-[34px] h-[34px] rounded-[10px] flex-none flex items-center justify-center font-extrabold text-[11px]"
+							[style.background]="m.role === 'ai' ? '#eef0ff' : '#dbe4ff'"
+							[style.color]="m.role === 'ai' ? '#4f46e5' : '#3730a3'"
+						>
+							{{ m.role === 'ai' ? 'AI' : initials() }}
+						</div>
+						<div class="flex-1">
+							<div class="text-[12px] font-bold" [style.color]="m.role === 'ai' ? '#4f46e5' : '#64748b'">{{ m.role === 'ai' ? 'Interviewer AI' : 'Bạn' }}</div>
+							<div class="text-[13px] leading-[1.6] text-[#334155] mt-1 bg-[#f7f8fc] border border-[#edf0f6] rounded-[12px] px-[14px] py-[11px] whitespace-pre-wrap">{{ m.text }}</div>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- right rail -->
+		<div class="sticky top-[98px] flex flex-col gap-[18px]">
+			<section *ngIf="reviewTopics().length" class="rounded-[20px] border border-[#fce9d6] p-[22px]" style="background: linear-gradient(160deg, #fff6ee, #fffaf5)">
+				<div class="flex items-center gap-2 text-[13.5px] font-extrabold text-[#c2680c]">
+					<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ea7317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M12 7v14" />
+						<path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+					</svg>
+					Chủ đề nên ôn lại
+				</div>
+				<div class="flex flex-col gap-[9px] mt-[14px]">
+					<a
+						*ngFor="let t of reviewTopics()"
+						[routerLink]="jdId() ? ['/knowledge', jdId()] : ['/jds']"
+						class="flex items-center gap-[10px] bg-white border border-[#fce9d6] hover:border-[#f6c99a] rounded-[12px] px-[13px] py-[11px] no-underline transition-colors"
+					>
+						<span [style]="t.badge">{{ t.gap }}</span>
+						<span class="flex-1 text-[13px] font-bold text-[#0f172a]">{{ t.name }}</span>
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2680c" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6" /></svg>
+					</a>
+				</div>
+				<a [routerLink]="jdId() ? ['/knowledge', jdId()] : ['/jds']" class="block text-center mt-[14px] text-[12.5px] font-bold text-[#c2680c] no-underline">Xem tổng hợp kiến thức đầy đủ →</a>
+			</section>
+
+			<section class="bg-white border border-[#edf0f6] rounded-[20px] p-[22px] shadow-[0_1px_2px_rgba(16,24,40,.03)]">
+				<div class="text-[13px] font-extrabold mb-[14px]">Thông tin buổi phỏng vấn</div>
+				<div *ngFor="let mi of meta()" class="flex justify-between py-[9px] border-b border-[#f4f6fa] text-[13px]">
+					<span class="text-[#94a3b8] font-semibold">{{ mi.k }}</span
+					><span class="font-bold">{{ mi.v }}</span>
+				</div>
+			</section>
+
+			<a
+				routerLink="/room"
+				(click)="retry($event)"
+				class="flex items-center justify-center gap-[9px] h-[50px] text-white rounded-[15px] no-underline font-extrabold text-[14.5px] shadow-[0_12px_26px_rgba(79,70,229,.3)] hover:brightness-105 transition-all"
+				style="background: linear-gradient(135deg, #6366f1, #4f46e5)"
+			>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+					<path d="M3 3v5h5" />
+				</svg>
+				Luyện tập lại
+			</a>
+		</div>
+	</div>
+
+</main>
