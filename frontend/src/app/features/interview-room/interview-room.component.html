@@ -1,5 +1,25 @@
-		<div class="h-screen flex flex-col overflow-hidden text-[#e8ecf6]"
+		<div class="h-screen flex flex-col overflow-hidden text-[#e8ecf6] relative"
 			style="background:radial-gradient(1200px 700px at 30% -10%,#182142,#0a0e1a 60%);font-family:'Plus Jakarta Sans',sans-serif;">
+
+			<!-- setup: chọn thời lượng trước khi bắt đầu -->
+			<div *ngIf="!started()" class="absolute inset-0 z-50 flex items-center justify-center p-6"
+				style="background:radial-gradient(1200px 700px at 30% -10%,#182142,#0a0e1a 60%);">
+				<div class="w-full max-w-[420px] bg-white/[.06] border border-white/[.1] rounded-[18px] p-6 text-center">
+					<div class="w-[52px] h-[52px] mx-auto rounded-[14px] bg-[#e8f0fe] text-[#1a73e8] flex items-center justify-center font-extrabold text-[20px]">{{ jdLogo() }}</div>
+					<div class="text-[18px] font-extrabold mt-3 tracking-[-.01em] text-[#f2f5fc]">{{ jdTitle() }}</div>
+					<div class="text-[12.5px] text-[#8b96b3] font-semibold mt-1">{{ jdSubtitle() }}</div>
+
+					<label class="block text-left text-[12.5px] font-bold text-[#cbd3e6] mt-5 mb-2">Thời lượng phỏng vấn (phút)</label>
+					<input type="number" min="5" max="120" placeholder="30"
+						[ngModel]="durationInput()" (ngModelChange)="durationInput.set($event)"
+						(keyup.enter)="begin()"
+						class="w-full h-11 px-[13px] rounded-[11px] bg-white/[.08] border border-white/[.12] text-[15px] text-white outline-none focus:border-[#818cf8]" />
+					<div class="text-[11.5px] text-[#8b96b3] mt-2 text-left">Bỏ trống = mặc định 30 phút · cho phép 5–120 phút.</div>
+
+					<button (click)="begin()" class="w-full h-11 mt-5 rounded-[12px] bg-[#4f46e5] hover:bg-[#4338ca] text-white font-bold text-[14px] transition-colors">Bắt đầu phỏng vấn →</button>
+					<a routerLink="/jds" class="block mt-3 text-[12.5px] font-semibold text-[#8b96b3] hover:text-white no-underline">Huỷ</a>
+				</div>
+			</div>
 
 			<!-- top bar -->
 			<header class="h-[62px] flex-none flex items-center gap-4 px-[22px] border-b border-white/[.07]">

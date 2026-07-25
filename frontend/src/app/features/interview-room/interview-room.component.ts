@@ -29,7 +29,6 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 	speech = inject(SpeechService);
 	initials = inject(AuthService).initials;
 
-	/** true khi buổi phỏng vấn hoàn tất và điều hướng sang /report (report cần đọc state in-memory). */
 	private completed = false;
 
 	history = this.state.history;
@@ -38,6 +37,12 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 	lastQuestion = '';
 	manualAnswer = '';
 	camOn = signal(true);
+
+	started = signal(false);
+	durationInput = signal<number | null>(null);
+	private static readonly DEFAULT_MIN = 30;
+	private static readonly MIN_MIN = 5;
+	private static readonly MAX_MIN = 120;
 
 	maxQuestions = 10;
 	private endsAt = 0;
@@ -75,17 +80,11 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 	);
 	phaseTagStyle = computed(() => {
 		const p = this.phase();
-		const [bg, c] =
-			p === 'recording'
-				? ['rgba(52,211,153,.14)', '#34d399']
-				: p === 'transcribing'
-					? ['rgba(251,191,36,.14)', '#fbbf24']
-					: ['rgba(129,140,248,.16)', '#a5b4fc'];
+		const [bg, c] = p === 'recording' ? ['rgba(52,211,153,.14)', '#34d399'] : p === 'transcribing' ? ['rgba(251,191,36,.14)', '#fbbf24'] : ['rgba(129,140,248,.16)', '#a5b4fc'];
 		return `background:${bg};color:${c};`;
 	});
 
 	ngOnInit() {
-		// Bắt đầu buổi mới -> xoá sạch lịch sử/điểm của buổi phỏng vấn trước.
 		this.state.resetConversation();
 		this.state.jdId.set(null);
 
@@ -95,35 +94,47 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 			this.router.navigate(['/jds']);
 			return;
 		}
-		// Lấy nội dung JD từ backend rồi khởi tạo buổi phỏng vấn.
-		this.api.jd(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (jd) => {
-				this.state.jdId.set(id);
-				this.state.setConfig({
-					jd: jd.body,
-					role: jd.role || jd.title,
-					level: jd.level,
-					interviewType: 'mixed',
-					durationMin: 20,
-				});
-				const cfg = this.state.config()!;
-				this.maxQuestions = cfg.durationMin <= 15 ? 8 : cfg.durationMin <= 20 ? 10 : 14;
-				this.startTimer(cfg.durationMin);
-				this.askNext(true);
-			},
-			error: (e) => {
-				this.msg.error('Không tải được JD: ' + errMsg(e));
-				this.router.navigate(['/jds']);
-			},
-		});
+		this.api
+			.jd(id)
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: (jd) => {
+					this.state.jdId.set(id);
+					this.state.setConfig({
+						jd: jd.body,
+						role: jd.role || jd.title,
+						level: jd.level,
+						interviewType: 'mixed',
+						durationMin: InterviewRoomComponent.DEFAULT_MIN,
+					});
+				},
+				error: (e) => {
+					this.msg.error('Không tải được JD: ' + errMsg(e));
+					this.router.navigate(['/jds']);
+				},
+			});
+	}
+
+	begin() {
+		if (this.started()) return;
+		const cfg = this.state.config();
+		if (!cfg) return;
+
+		const raw = this.durationInput();
+		let min = raw == null || !Number.isFinite(raw) || raw <= 0 ? InterviewRoomComponent.DEFAULT_MIN : Math.round(raw);
+		min = Math.min(InterviewRoomComponent.MAX_MIN, Math.max(InterviewRoomComponent.MIN_MIN, min));
+
+		this.state.setConfig({ ...cfg, durationMin: min });
+		this.maxQuestions = min <= 15 ? 8 : min <= 20 ? 10 : min <= 40 ? 14 : 18;
+		this.started.set(true);
+		this.startTimer(min);
+		this.askNext(true);
 	}
 
 	ngOnDestroy() {
 		clearInterval(this.timer);
 		this.speech.stopAudio();
 		this.speech.cancelRecording();
-		// Rời phòng giữa chừng (không hoàn tất) -> dọn lịch sử để lần sau vào không thấy dữ liệu cũ.
-		// Nếu hoàn tất (đi sang /report) thì giữ lại vì report đọc state in-memory.
 		if (!this.completed) {
 			this.state.resetConversation();
 			this.state.jdId.set(null);
@@ -201,36 +212,47 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 				this.phase.set('awaiting');
 			}
 		} else if (p === 'recording') {
-			// dừng -> GỬI 1 CALL: BE vừa transcribe câu trả lời vừa sinh câu hỏi mới
 			this.phase.set('transcribing');
 			const rec = await this.speech.stopRecording();
-			if (!rec) { this.msg.warning('Không ghi được âm thanh.'); this.phase.set('awaiting'); return; }
+			if (!rec) {
+				this.msg.warning('Không ghi được âm thanh.');
+				this.phase.set('awaiting');
+				return;
+			}
 
 			const cfg = this.state.config()!;
 			const expectQuestion = this.qIndex() < this.maxQuestions;
-			this.api.turn(rec.blob, rec.mime, {
-				jd: cfg.jd, role: cfg.role, level: cfg.level, interviewType: cfg.interviewType,
-				history: this.history(), expectQuestion,
-			}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-				next: async (r) => {
-					// render câu trả lời vừa rồi vào bản ghi trực tiếp
-					this.state.addTurn({ role: 'user', text: (r.answer || '').trim() || '(không nghe rõ)' });
-					this.scrollDown();
+			this.api
+				.turn(rec.blob, rec.mime, {
+					jd: cfg.jd,
+					role: cfg.role,
+					level: cfg.level,
+					interviewType: cfg.interviewType,
+					history: this.history(),
+					expectQuestion,
+				})
+				.pipe(takeUntilDestroyed(this.destroyRef))
+				.subscribe({
+					next: async (r) => {
+						this.state.addTurn({ role: 'user', text: (r.answer || '').trim() || '(không nghe rõ)' });
+						this.scrollDown();
 
-					if (!expectQuestion || !r.question) {
-						this.end('Đã hỏi đủ số câu.');
-						return;
-					}
-					// render + đọc câu hỏi mới
-					this.qIndex.update((n) => n + 1);
-					this.lastQuestion = r.question;
-					this.state.addTurn({ role: 'ai', text: r.question });
-					this.scrollDown();
-					await this.speak(r.question);
-					this.phase.set('awaiting');
-				},
-				error: (e) => { this.msg.error('Lỗi xử lý câu trả lời: ' + errMsg(e)); this.phase.set('awaiting'); },
-			});
+						if (!expectQuestion || !r.question) {
+							this.end('Đã hỏi đủ số câu.');
+							return;
+						}
+						this.qIndex.update((n) => n + 1);
+						this.lastQuestion = r.question;
+						this.state.addTurn({ role: 'ai', text: r.question });
+						this.scrollDown();
+						await this.speak(r.question);
+						this.phase.set('awaiting');
+					},
+					error: (e) => {
+						this.msg.error('Lỗi xử lý câu trả lời: ' + errMsg(e));
+						this.phase.set('awaiting');
+					},
+				});
 		}
 	}
 
@@ -264,9 +286,8 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 		clearInterval(this.timer);
 		this.speech.stopAudio();
 		if (this.phase() === 'recording') {
-			this.speech.cancelRecording(); // bỏ đoạn đang ghi dở
+			this.speech.cancelRecording();
 		} else if (this.manualAnswer.trim()) {
-			// còn câu trả lời gõ tay chưa gửi -> tính luôn vào kết quả
 			this.state.addTurn({ role: 'user', text: this.manualAnswer.trim() });
 			this.manualAnswer = '';
 		}
@@ -279,19 +300,33 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 
 		this.phase.set('scoring');
 		const cfg = this.state.config()!;
-		this.api.score({ role: cfg.role, level: cfg.level, qa: pairs }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (s) => {
-				this.state.score.set(s);
-				// lưu lịch sử (không chặn điều hướng nếu lỗi DB)
-				this.api.saveSession({ jdId: this.state.jdId() ?? undefined, role: cfg.role, level: cfg.level, interviewType: cfg.interviewType, title: cfg.role, durationMin: cfg.durationMin, qa: pairs, score: s }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
-				this.completed = true;   // giữ state cho /report; ngOnDestroy sẽ không xoá
-				this.router.navigate(['/report']);
-			},
-			error: (e) => {
-				this.msg.error('Lỗi chấm điểm: ' + errMsg(e));
-				this.phase.set('awaiting');
-			},
-		});
+		this.api
+			.score({ role: cfg.role, level: cfg.level, qa: pairs })
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: (s) => {
+					this.state.score.set(s);
+					this.api
+						.saveSession({
+							jdId: this.state.jdId() ?? undefined,
+							role: cfg.role,
+							level: cfg.level,
+							interviewType: cfg.interviewType,
+							title: cfg.role,
+							durationMin: cfg.durationMin,
+							qa: pairs,
+							score: s,
+						})
+						.pipe(takeUntilDestroyed(this.destroyRef))
+						.subscribe({ error: () => {} });
+					this.completed = true;
+					this.router.navigate(['/report']);
+				},
+				error: (e) => {
+					this.msg.error('Lỗi chấm điểm: ' + errMsg(e));
+					this.phase.set('awaiting');
+				},
+			});
 	}
 
 	private scrollDown() {

@@ -37,7 +37,6 @@ app:
     refresh-ttl-seconds: ${AUTH_REFRESH_TTL:1800}        # refresh token: 30 phút
     enforce: ${AUTH_ENFORCE:true}                        # bắt buộc access token cho /api/** (trừ /api/auth/**)
     cookie-secure: ${AUTH_COOKIE_SECURE:false}           # true khi chạy sau HTTPS (cookie refresh chỉ gửi qua TLS)
-    cookie-secure: ${AUTH_COOKIE_SECURE:false}           # true khi deploy sau HTTPS (refresh cookie chỉ đi qua TLS)
 
   gemini:
     api-key: ${GEMINI_API_KEY:}                     # BẮT BUỘC
