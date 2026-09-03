@@ -72,20 +72,21 @@ public class GeminiService {
                 .collect(Collectors.joining("\n"));
 
         String task = req.first()
-                ? "Đây là câu hỏi MỞ ĐẦU. Chào ứng viên ngắn gọn rồi đặt câu hỏi đầu tiên (giới thiệu bản thân / kinh nghiệm liên quan JD)."
+                ? "Đây là câu hỏi MỞ ĐẦU. Chào ứng viên ngắn gọn (ví dụ: Chào bạn / Hi there) rồi đặt câu hỏi đầu tiên (giới thiệu bản thân / kinh nghiệm liên quan JD). TUYỆT ĐỐI KHÔNG sử dụng các placeholder (ví dụ: [Candidate Name], [Company Name])."
                 : """
                   Lịch sử hội thoại:
                   %s
-
+                  
                   Dựa trên câu trả lời GẦN NHẤT của ứng viên: nếu còn điểm đáng đào sâu/chưa rõ/nhắc tới điều thú vị → đặt câu hỏi FOLLOW-UP khai thác chính nội dung đó (nhắc lại chi tiết họ vừa nói để tăng tính chân thật). Nếu đã đủ rõ → chuyển sang chủ đề/kỹ năng mới theo JD.
                   """.formatted(convo);
 
         String prompt = """
             Bạn đóng vai NHÀ PHỎNG VẤN cho vị trí "%s" cấp "%s", loại "%s".
+            Ngôn ngữ phỏng vấn: "%s"
             JD: \"\"\"%s\"\"\"
             %s
-            Chỉ trả về DUY NHẤT 1 câu hỏi tiếp theo bằng tiếng Việt, tự nhiên như người thật, ngắn gọn (1-3 câu), KHÔNG đánh số, KHÔNG giải thích thêm.
-            """.formatted(nz(req.role()), nz(req.level()), nz(req.interviewType()),
+            Chỉ trả về DUY NHẤT 1 câu hỏi tiếp theo bằng đúng ngôn ngữ phỏng vấn được yêu cầu, nói chuyện trực tiếp với ứng viên như người thật, KHÔNG dùng các biến placeholder, ngắn gọn (1-3 câu), KHÔNG đánh số, KHÔNG giải thích thêm.
+            """.formatted(nz(req.role()), nz(req.level()), nz(req.interviewType()), nz(req.lang()),
                           trim(req.jd(), 1500), task);
 
         return generateText(prompt).trim().replaceAll("^[\"']|[\"']$", "");
@@ -217,16 +218,17 @@ public class GeminiService {
      * STT: chuyển audio -> text bằng Gemini (multimodal, gửi audio inline).
      * @param mimeType ví dụ audio/webm, audio/ogg, audio/wav, audio/mp3...
      */
-    public String transcribe(byte[] audio, String mimeType) {
+    public String transcribe(byte[] audio, String mimeType, String lang) {
         if (audio == null || audio.length == 0) return "";
         String base64 = java.util.Base64.getEncoder().encodeToString(audio);
         String mt = (mimeType == null || mimeType.isBlank()) ? "audio/webm" : mimeType;
+        
+        String langHint = "en-EN".equalsIgnoreCase(lang) ? "tiếng Anh" : "tiếng Việt, có thể xen thuật ngữ tiếng Anh";
 
         List<Map<String, Object>> parts = List.of(
                 Map.of("inline_data", Map.of("mime_type", mt, "data", base64)),
-                Map.of("text", "Chép chính xác nội dung lời nói trong đoạn audio này (chủ yếu tiếng Việt, "
-                        + "có thể xen thuật ngữ tiếng Anh). Chỉ trả về đúng phần văn bản đã nói, "
-                        + "KHÔNG thêm giải thích, KHÔNG thêm dấu ngoặc kép.")
+                Map.of("text", "Chép chính xác nội dung lời nói trong đoạn audio này (chủ yếu " + langHint + "). "
+                        + "Chỉ trả về đúng phần văn bản đã nói, KHÔNG thêm giải thích, KHÔNG thêm dấu ngoặc kép.")
         );
         String text = callGeminiParts(parts, false, null).trim();
         // bỏ ngoặc kép bao ngoài nếu model lỡ thêm

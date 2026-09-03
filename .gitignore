@@ -22,3 +22,5 @@ DEV_README.md
 # Deploy
 DEPLOY.md
 *.yml
+*.sh
+

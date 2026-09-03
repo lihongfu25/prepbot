@@ -27,7 +27,7 @@ public class SttController {
             return Map.of("text", "");
         UploadGuard.requireAudio(audio);
         String mime = audio.getContentType();
-        String text = stt.transcribe(audio.getBytes(), mime);
+        String text = stt.transcribe(audio.getBytes(), mime, "vi");
         return Map.of("text", text == null ? "" : text);
     }
 

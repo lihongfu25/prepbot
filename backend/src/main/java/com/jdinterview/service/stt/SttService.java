@@ -6,7 +6,7 @@ package com.jdinterview.service.stt;
 public interface SttService {
 
     /** @return transcript; chuỗi rỗng nếu không nhận được nội dung. */
-    String transcribe(byte[] audio, String mimeType);
+    String transcribe(byte[] audio, String mimeType, String lang);
 
     String provider();
 }

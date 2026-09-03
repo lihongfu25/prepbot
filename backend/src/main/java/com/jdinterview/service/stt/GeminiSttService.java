@@ -16,8 +16,8 @@ public class GeminiSttService implements SttService {
     }
 
     @Override
-    public String transcribe(byte[] audio, String mimeType) {
-        return gemini.transcribe(audio, mimeType);
+    public String transcribe(byte[] audio, String mimeType, String lang) {
+        return gemini.transcribe(audio, mimeType, lang);
     }
 
     @Override

@@ -94,8 +94,12 @@ export class SpeechService {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       const voices = speechSynthesis.getVoices();
-      const v = voices.find((x) => x.lang?.toLowerCase().startsWith('vi'))
-        || voices.find((x) => x.lang?.toLowerCase().startsWith('en'));
+      const targetLangPrefix = lang.split('-')[0].toLowerCase();
+      let v = voices.find((x) => x.lang?.toLowerCase().startsWith(targetLangPrefix));
+      if (!v) {
+        v = voices.find((x) => x.lang?.toLowerCase().startsWith('vi'))
+          || voices.find((x) => x.lang?.toLowerCase().startsWith('en'));
+      }
       if (v) u.voice = v;
       u.lang = v?.lang || lang;
       u.onend = () => resolve();

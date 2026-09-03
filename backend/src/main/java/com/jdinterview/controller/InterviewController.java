@@ -42,14 +42,14 @@ public class InterviewController {
                              @RequestParam("payload") String payloadJson) throws Exception {
         TurnPayload p = mapper.readValue(payloadJson, TurnPayload.class);
         UploadGuard.requireAudio(audio);
-        String answer = (audio == null || audio.isEmpty()) ? "" : stt.transcribe(audio.getBytes(), audio.getContentType());
+        String answer = (audio == null || audio.isEmpty()) ? "" : stt.transcribe(audio.getBytes(), audio.getContentType(), p.lang());
 
         String question = "";
         if (p.expectQuestion()) {
             List<Turn> hist = new ArrayList<>(p.history() == null ? List.of() : p.history());
             hist.add(new Turn("user", answer));
             question = gemini.nextQuestion(new NextQuestionRequest(
-                    p.jd(), p.role(), p.level(), p.interviewType(), false, hist));
+                    p.jd(), p.role(), p.level(), p.interviewType(), p.lang(), false, hist));
         }
         return new TurnResponse(answer, question);
     }

@@ -39,6 +39,7 @@ public final class Dtos {
             String role,
             String level,
             String interviewType,
+            String lang,
             boolean first,
             List<Turn> history
     ) {}
@@ -51,6 +52,7 @@ public final class Dtos {
             String role,
             String level,
             String interviewType,
+            String lang,
             List<Turn> history,
             boolean expectQuestion   // false = câu trả lời cuối, chỉ cần transcribe
     ) {}

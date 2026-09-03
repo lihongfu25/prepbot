@@ -1,6 +1,6 @@
 import { Component, DestroyRef, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ToastService } from '../../core/services/toast.service';
@@ -23,6 +23,7 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 	private api = inject(InterviewApiService);
 	private state = inject(SessionStateService);
 	private router = inject(Router);
+	private location = inject(Location);
 	private msg = inject(ToastService);
 	private route = inject(ActivatedRoute);
 	private destroyRef = inject(DestroyRef);
@@ -39,7 +40,8 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 	camOn = signal(true);
 
 	started = signal(false);
-	durationInput = signal<number | null>(null);
+	durationInput = signal<number | null>(30);
+	langInput = signal<string>('vi-VN');
 	private static readonly DEFAULT_MIN = 30;
 	private static readonly MIN_MIN = 5;
 	private static readonly MAX_MIN = 120;
@@ -106,6 +108,7 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 						level: jd.level,
 						interviewType: 'mixed',
 						durationMin: InterviewRoomComponent.DEFAULT_MIN,
+						lang: this.langInput(),
 					});
 				},
 				error: (e) => {
@@ -124,11 +127,15 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 		let min = raw == null || !Number.isFinite(raw) || raw <= 0 ? InterviewRoomComponent.DEFAULT_MIN : Math.round(raw);
 		min = Math.min(InterviewRoomComponent.MAX_MIN, Math.max(InterviewRoomComponent.MIN_MIN, min));
 
-		this.state.setConfig({ ...cfg, durationMin: min });
+		this.state.setConfig({ ...cfg, durationMin: min, lang: this.langInput() });
 		this.maxQuestions = min <= 15 ? 8 : min <= 20 ? 10 : min <= 40 ? 14 : 18;
 		this.started.set(true);
 		this.startTimer(min);
 		this.askNext(true);
+	}
+
+	backToPreviousRoute() {
+		this.location.back();
 	}
 
 	ngOnDestroy() {
@@ -168,6 +175,7 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 				role: cfg.role,
 				level: cfg.level,
 				interviewType: cfg.interviewType,
+				lang: cfg.lang,
 				first,
 				history: this.history(),
 			})
@@ -192,11 +200,13 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 	private async speak(text: string) {
 		this.phase.set('ai-speaking');
 		try {
+			const cfg = this.state.config();
 			const blob: Blob | undefined = await firstValue(this.api.tts(text));
 			if (blob && blob.size > 0) await this.speech.speakBlob(blob);
-			else await this.speech.speakBrowser(text);
+			else await this.speech.speakBrowser(text, cfg?.lang);
 		} catch {
-			await this.speech.speakBrowser(text);
+			const cfg = this.state.config();
+			await this.speech.speakBrowser(text, cfg?.lang);
 		}
 	}
 
@@ -228,6 +238,7 @@ export class InterviewRoomComponent implements OnInit, OnDestroy {
 					role: cfg.role,
 					level: cfg.level,
 					interviewType: cfg.interviewType,
+					lang: cfg.lang,
 					history: this.history(),
 					expectQuestion,
 				})

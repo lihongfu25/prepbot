@@ -27,12 +27,12 @@ public class AccessTokenFilter extends OncePerRequestFilter {
     @Value("${app.auth.enforce:true}")
     private boolean enforce;
 
-    private final List<String> allowedOrigins;
+    private final String[] allowedOrigins;
 
     public AccessTokenFilter(TokenService tokens,
                              @Value("${app.cors.allowed-origins}") String[] allowedOrigins) {
         this.tokens = tokens;
-        this.allowedOrigins = Arrays.asList(allowedOrigins);
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Override
@@ -57,7 +57,7 @@ public class AccessTokenFilter extends OncePerRequestFilter {
             // đảm bảo trình duyệt đọc được lỗi 401 (có CORS header)
             // — chỉ phản chiếu origin nằm trong whitelist CORS_ORIGINS, không phản chiếu origin bất kỳ.
             String origin = req.getHeader("Origin");
-            if (origin != null && allowedOrigins.contains(origin)) {
+            if (origin != null && org.springframework.util.PatternMatchUtils.simpleMatch(allowedOrigins, origin)) {
                 res.setHeader("Access-Control-Allow-Origin", origin);
                 res.setHeader("Access-Control-Allow-Credentials", "true");
             }
